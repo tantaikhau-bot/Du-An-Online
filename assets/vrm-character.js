@@ -287,6 +287,8 @@
    for(let j=0;j<channels.length;j++){const k=channels[j],v=target[j]*(j===1||j===4?dir:1);p[k]+=mix*(v-p[k]);}
    return p;
   }));
+  // Spread the lateral swing across anticipation keys instead of concentrating it immediately before impact.
+  if(weapon!=='bow')for(const clip of signatureClips3534[id])for(const k of [1,6])clip[2][k]+=(clip[3][k]-clip[2][k])*.32;
  }
  function signaturePose3534(id,weapon,form,progress,impact,out=[]){
   const row=signature3534[id];if(!row||row[0]!==weapon)return weaponKeyframe321(weapon,form,progress,impact,out);
