@@ -3329,10 +3329,14 @@ let walkPhase62=0;const blend62=new WeakMap();
  }
  // V33.6: actual blade path, one dynamic mesh per hand; no per-swing allocations.
  const trail308={slots:null,move:null};
+ function ensureTrailPool3544(){
+  if(!trail308.slots){trail308.slots=Array.from({length:2},()=>{const capacity=18,pos=new Float32Array(capacity*6),uv=new Float32Array(capacity*4),indices=[];for(let i=0;i<capacity-1;i++){const k=i*2;indices.push(k,k+1,k+2,k+1,k+3,k+2)}const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pos,3).setUsage(T.DynamicDrawUsage));geo.setAttribute('uv',new T.BufferAttribute(uv,2).setUsage(T.DynamicDrawUsage));geo.setIndex(indices);const material=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{tint:{value:new T.Color()},alpha:{value:0}},vertexShader:'varying vec2 vUV;void main(){vUV=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'varying vec2 vUV;uniform vec3 tint;uniform float alpha;void main(){float e=max(0.0,sin(vUV.y*3.14159));float core=pow(e,12.0);float a=pow(clamp(vUV.x,0.0,1.0),1.35)*e;gl_FragColor=vec4(mix(tint,vec3(1.0),core*.90),a*alpha);}' });const mesh=new T.Mesh(geo,material);mesh.frustumCulled=false;mesh.visible=false;scene.add(mesh);return {mesh,geo,pos,uv,count:0,samples:new Float32Array(capacity*6),times:new Float64Array(capacity),last:0,a:new T.Vector3(),b:new T.Vector3()}})}
+  return trail308.slots;
+ }
  function tickBladeTrail308(now){
   const c=combat290,m=c.move,valid=m&&c.enabled&&c.allowed317&&!reducedFX297.matches&&['strike','spin'].includes(m.kind)&&['sword','great','dual'].includes(m.weapon);
   if(!valid){if(trail308.slots)for(const v of trail308.slots){v.mesh.visible=false;v.count=0}trail308.move=null;return}
-  if(!trail308.slots){trail308.slots=Array.from({length:2},()=>{const capacity=18,pos=new Float32Array(capacity*6),uv=new Float32Array(capacity*4),indices=[];for(let i=0;i<capacity-1;i++){const k=i*2;indices.push(k,k+1,k+2,k+1,k+3,k+2)}const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pos,3).setUsage(T.DynamicDrawUsage));geo.setAttribute('uv',new T.BufferAttribute(uv,2).setUsage(T.DynamicDrawUsage));geo.setIndex(indices);const material=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{tint:{value:new T.Color()},alpha:{value:0}},vertexShader:'varying vec2 vUV;void main(){vUV=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'varying vec2 vUV;uniform vec3 tint;uniform float alpha;void main(){float e=max(0.0,sin(vUV.y*3.14159));float core=pow(e,12.0);float a=pow(clamp(vUV.x,0.0,1.0),1.35)*e;gl_FragColor=vec4(mix(tint,vec3(1.0),core*.90),a*alpha);}' });const mesh=new T.Mesh(geo,material);mesh.frustumCulled=false;mesh.visible=false;scene.add(mesh);return {mesh,geo,pos,uv,count:0,samples:new Float32Array(capacity*6),times:new Float64Array(capacity),last:0,a:new T.Vector3(),b:new T.Vector3()}})}
+  ensureTrailPool3544();
   if(trail308.move!==m){trail308.move=m;for(const v of trail308.slots){v.count=0;v.last=0}}
   const tier=combatExtraTier3538(),policy=bladeTrail3536(m.weapon,tier),cap=policy.cap,p=(now-m.start)/(m.end-m.start),impact=(m.impact-m.start)/(m.end-m.start),window=p>impact*.42&&p<Math.min(.88,impact+.30);
   for(let j=0;j<2;j++){const v=trail308.slots[j],g=j?c.leftWeapon303:c.weapons303?.[m.weapon];v.mesh.visible=false;if(!g?.visible||(j&&m.weapon!=='dual')||(j&&tier===2)){v.count=0;continue;}
@@ -3481,7 +3485,7 @@ let walkPhase62=0;const blend62=new WeakMap();
  function warmCombat3537(now){
   if(warmPending3537||now<warmNext3537||reducedFX297.matches||typeof window.requestIdleCallback!=='function')return;
   const c=combat290;
-  const jobs=[['skill',()=>c.fx296,ensureSkillPool3537],['ground',()=>groundFX302.slots,ensureGroundPool3537],['contact',()=>contacts314.slots,ensureContactPool3537]];
+  const jobs=[['skill',()=>c.fx296,ensureSkillPool3537],['ground',()=>groundFX302.slots,ensureGroundPool3537],['contact',()=>contacts314.slots,ensureContactPool3537],['trail',()=>trail308.slots,ensureTrailPool3544]];
   warmNext3537=now+300;
   const job=jobs.find(([key,ready])=>!visualFailures317.has(key)&&!ready());if(!job)return;
   warmPending3537=true;
@@ -3489,8 +3493,32 @@ let walkPhase62=0;const blend62=new WeakMap();
    warmPending3537=false;
    if(!active||document.hidden||gpu344.lost||!c.allowed317||c.move||c.hp<100||reducedFX297.matches||deadline.timeRemaining()<5||job[1]())return;
    const pos=saveToWorld(player);if((c.site&&Math.hypot(pos.x-c.site.x,pos.z-c.site.z)<14)||bossNear295(pos.x,pos.z,16))return;
-   const started=performance.now();runVisual317(job[0],job[2],()=>{if(job[0]==='skill'&&c.fx296)c.fx296.g.visible=false;else if(job[0]==='ground')clearGroundFX302();else if(job[0]==='contact')clearContacts314();});
-   report59.combatWarm3537={skill:!!c.fx296,ground:!!groundFX302.slots,contact:!!contacts314.slots,lastPoolMs:performance.now()-started};
+   const started=performance.now();runVisual317(job[0],job[2],()=>{if(job[0]==='skill'&&c.fx296)c.fx296.g.visible=false;else if(job[0]==='ground')clearGroundFX302();else if(job[0]==='contact')clearContacts314();else if(job[0]==='trail')hideTrails317();});
+   report59.combatWarm3537={skill:!!c.fx296,ground:!!groundFX302.slots,contact:!!contacts314.slots,trail:!!trail308.slots,lastPoolMs:performance.now()-started};
+  });
+ }
+ function shaderWarmCandidates3544(c,ground,contact,trail){
+  return [c.fx296?.arcs?.[0],c.fx296?.sigil,c.fx296?.flame,c.fx296?.flashes?.[0],c.fx296?.lightning,c.fx296?.rings?.[0],ground?.[0]?.disk,contact?.[0]?.halo,trail?.[0]?.mesh].filter(Boolean);
+ }
+ let shaderWarm3544={done:new Set(),pending:false,next:0,epoch:0,failed:false};
+ function resetShaderWarm3544(){shaderWarm3544={done:new Set(),pending:false,next:0,epoch:shaderWarm3544.epoch+1,failed:false};}
+ function warmShader3544(now){
+  const c=combat290,w=shaderWarm3544;
+  if(w.pending||w.failed||now<w.next||reducedFX297.matches||typeof window.requestIdleCallback!=='function'||typeof renderer.compileAsync!=='function')return;
+  // Do not use synchronous shader compilation as a fallback on unsupported GPUs.
+  if(!renderer.extensions.has('KHR_parallel_shader_compile')){w.failed=true;report59.combatShader3544={status:'unsupported'};return;}
+  w.next=now+450;
+  const source=shaderWarmCandidates3544(c,groundFX302.slots,contacts314.slots,trail308.slots).find(o=>!w.done.has(o.material));
+  if(!source)return;
+  w.pending=true;
+  window.requestIdleCallback(deadline=>{
+   if(w!==shaderWarm3544)return;
+   if(!active||document.hidden||gpu344.lost||!c.allowed317||c.move||c.hp<100||reducedFX297.matches||deadline.timeRemaining()<7){w.pending=false;return;}
+   const pos=saveToWorld(player);if((c.site&&Math.hypot(pos.x-c.site.x,pos.z-c.site.z)<14)||bossNear295(pos.x,pos.z,16)){w.pending=false;return;}
+   // Isolated scene: never make real FX visible or render an extra frame.
+   const warmScene=new T.Scene();warmScene.fog=scene.fog;const proxy=source.clone(false);proxy.visible=true;proxy.frustumCulled=false;warmScene.add(proxy);
+   const finish=(ok,error)=>{warmScene.remove(proxy);if(w!==shaderWarm3544)return;w.pending=false;w.done.add(source.material);report59.combatShader3544={status:ok?'prepared':'compile-failed',prepared:w.done.size,lastError:error?String(error?.message||error).slice(0,150):null};if(!ok)w.failed=true;};
+   try{Promise.resolve(renderer.compileAsync(warmScene,camera,scene)).then(()=>finish(true),e=>finish(false,e));}catch(e){finish(false,e);}
   });
  }
  function tickCombat290(x,z,dt,now){
@@ -3500,7 +3528,7 @@ let walkPhase62=0;const blend62=new WeakMap();
   if(!world){if(c.defeated||c.hp<=0){c.hp=100;c.defeated=false;c.energy=0;}c.reaction329=null;clearCombatTransient333(c,'world');if(c.notice322)c.notice322.hidden=true;c.buffer310=0;clearContacts314();if(c.fx296)c.fx296.g.visible=false;for(const m of c.mobs){m.warning.visible=false;m.attack301=null}c.root.visible=false;c.weapon.visible=false;c.move=null;c.locked=null;c.bossPanel.hidden=true;if(c.boss)c.boss.attack=null;clearGroundFX302();hideTrails317();return}
   if(range>14&&!nearBoss&&c.hp<100){if(c.defeated)recover329(c,now);c.hp=100;c.defeated=false}
   const paused=!allowed;if(paused){clearCombatTransient333(c,'pause');clearGroundFX302();clearContacts314();hideTrails317();if(c.notice322)c.notice322.hidden=true;}if((!near&&!nearBoss)||!validTarget294(c.locked,{x,z}))c.locked=null;c.lockMarker.visible=!!(c.locked&&!paused);if(c.lockMarker.visible)c.lockMarker.position.set(c.locked.x,visibleGround1153(c.locked.x,c.locked.z)+.09,c.locked.z);c.root.visible=near||nearBoss||!!c.move;for(const m of c.mobs)if(!near)m.g.visible=false;
-  if(!paused&&!near&&!nearBoss&&!c.move&&c.hp===100)warmCombat3537(now);
+  if(!paused&&!near&&!nearBoss&&!c.move&&c.hp===100){warmCombat3537(now);if(!warmPending3537)warmShader3544(now);}
   combatVisual291(x,z,now,paused||c.hp<=0);if(paused||c.hp<=0||now>c.buffer310)c.buffer310=0;else if(c.buffer310&&!c.move&&now>=(c.cd.strike||0)&&!reaction329(c,now)&&now>=(c.guardEnd322||0)){c.buffer310=0;attackCombat290('strike')}tickBoss295(x,z,now,allowed);c.bossPanel.hidden=!allowed||!nearBoss;
   if(near&&!paused&&c.hp>0){const step=Math.min(.06,dt/1000);for(const m of c.mobs){if(c.hp<=0){m.warning.visible=false;m.attack301=null;continue}tickMob301(m,c,x,z,now,step)}}else for(const m of c.mobs){m.warning.visible=false;m.attack301=null;}
   if(c.notice322){const counter=now<(c.counterUntil322||0),message=now<(c.defenseUntil322||0);c.notice322.hidden=paused||(!message&&!counter);const label=(message?c.defenseLabel322:'')+(counter?' · Đánh để phản công':'');if(c.notice322.textContent!==label)c.notice322.textContent=label;c.buttons.strike.b.classList.toggle('ww322-counter',counter);}
@@ -3559,7 +3587,7 @@ let walkPhase62=0;const blend62=new WeakMap();
  window.addEventListener('orientationchange',()=>{try{clearInput344()}catch{}});
  try{window.installHud44?.()}catch(e){console.error('HUD initialization failed',e);recovery49('Không thể khởi tạo HUD: '+String(e?.message||e).slice(0,160))}
  let gpuTimer344=null;
- el.addEventListener('webglcontextlost',e=>{e.preventDefault();if(gpuState344(gpu344,'lost')!=='pause')return;report59.contextLoss234=gpu344.losses;report59.contextRestored234=false;pause344('recovery');try{save()}catch{}status59.textContent='V35.3.6 · Đang khôi phục GPU';status59.hidden=false;clearTimeout(gpuTimer344);gpuTimer344=setTimeout(()=>{if(gpu344.lost&&active)recovery49('GPU chưa phục hồi. Hãy tải lại hoặc chọn 3D nhẹ.')},8000);});
+ el.addEventListener('webglcontextlost',e=>{e.preventDefault();if(gpuState344(gpu344,'lost')!=='pause')return;resetShaderWarm3544();report59.contextLoss234=gpu344.losses;report59.contextRestored234=false;pause344('recovery');try{save()}catch{}status59.textContent='V35.3.6 · Đang khôi phục GPU';status59.hidden=false;clearTimeout(gpuTimer344);gpuTimer344=setTimeout(()=>{if(gpu344.lost&&active)recovery49('GPU chưa phục hồi. Hãy tải lại hoặc chọn 3D nhẹ.')},8000);});
  el.addEventListener('webglcontextrestored',()=>{const action=gpuState344(gpu344,'restored',document.hidden);clearTimeout(gpuTimer344);report59.contextRestored234=true;report59.gpuRecovery344=action;if(action==='ignore')return;if(!active||action==='reload'){if(active)recovery49('GPU gián đoạn nhiều lần. Hãy tải lại với chế độ nhẹ.');const note=host.querySelector('.recovery49 p');if(note)note.textContent='GPU đã kết nối lại. Hãy tải lại game để dựng lại tài nguyên an toàn.';return;}try{renderW71=renderH71=0;renderer.shadowMap.needsUpdate=true;resume344()}catch(e){recovery49('GPU phục hồi không thành công: '+String(e?.message||e).slice(0,130))}});
 
  }catch(e){const reason=String(e?.message||e),failedStage=report59.stage;mark59('failed',failedStage,reason);console.error('Three.js startup failed',e);active=false;nextPhysics=false;combatWorld290=null;buildApi47=null;homeVisit47=null;interiorApi48=null;lifeApi48=null;atelierApi52=null;animalApi53=null;societyApi54=null;riding53=false;interactDiscovery=null;jumpRequest=null;staticObstacles=[];waypoints=[];try{stopMovement()}catch{}if(raf)cancelAnimationFrame(raf);observer?.disconnect();renderer?.dispose();host?.remove();bar?.remove();c.hidden=true;c.style.display='none';window.wwLoad216.fail('Lỗi 3D tại '+failedStage+': '+reason.slice(0,220)+'. Hãy thử tải lại hoặc 3D nhẹ. Không chuyển sang giao diện cũ.');}
