@@ -94,7 +94,7 @@
   a.root.scale.setScalar(a.baseScale*heightFactor(p));if(a.experimentalShape3527)applyShape3523(T,a,p.id);
   const roles342={};for(const record of a.colors){finishMaterial342(T,record,p);roles342[record.role]=(roles342[record.role]||0)+1;}a.appearance342={preset:p.id,roles:roles342,base:a.kind,geometry:a.original?'original-skinned-mesh':a.experimentalShape3527?'rest-mesh-silhouette':'authored-vrm-mesh',shape:a.shape3523||null,finish:'authored-shader'};
   if(a.vrm&&!a.original&&typeof WWIdentity!=='undefined'){try{a.vrm.humanoid.resetNormalizedPose?.();a.vrm.humanoid.update();WWIdentity.apply(T,a,p)}catch(e){WWIdentity.clear(a);console.warn('Optional wearable fallback',e)}}
-  a.applied=p.id;a.motionProfile=p.id;a.lastDiagnostic140=undefined;a.rawDiagnostics140=null;a.action132={};a.secondary132={};a.combatFilter308=null;a.flowTransition3526=null;a.ready3531=null;a.support3525=null;a.stanceVectors3525=null;a.kinetic341=null;a.idleCombat341=null;if(a.spring316?.active)springMotion316(a,{},false);if(a.fingers163)for(const side of ['left','right'])for(const f of a.fingers163[side]){f.node.quaternion.copy(f.rest);f.curl=0;f.spread=0}a.idleGroundWeight=0;a.idleAnchor1170=null;a.contacts={};a.contactFrame=null;if(typeof WWMotion!=='undefined')a.motion=WWMotion.newState();
+  a.applied=p.id;a.motionProfile=p.id;a.lastDiagnostic140=undefined;a.rawDiagnostics140=null;a.action132={};a.secondary132={};a.combatFilter308=null;a.flowTransition3526=null;a.ready3531=null;a.recovery3532=null;a.pivot3532=null;a.support3525=null;a.stanceVectors3525=null;a.kinetic341=null;a.idleCombat341=null;if(a.spring316?.active)springMotion316(a,{},false);if(a.fingers163)for(const side of ['left','right'])for(const f of a.fingers163[side]){f.node.quaternion.copy(f.rest);f.curl=0;f.spread=0}a.idleGroundWeight=0;a.idleAnchor1170=null;a.contacts={};a.contactFrame=null;if(typeof WWMotion!=='undefined')a.motion=WWMotion.newState();
  }
  const remote='https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/beta/';
  let lib;
@@ -402,6 +402,17 @@
   state.value=old+(goal-old)*(1-Math.exp(-Math.max(0,Math.min(.1,Number(dt)||0))/(goal>old?.095:.16)));
   if(state.value<.001)state.value=0;return state.value;
  }
+ // V35.3.2: retain the displayed upper-body pose briefly when a melee sequence ends.
+ function recovery3532(st,combat,dt,blocked,moving,out={}){
+  const h=Math.max(0,Math.min(.1,Number.isFinite(dt)?dt:0)),melee=!!combat&&['strike','spin'].includes(combat.kind)&&['sword','great','dual'].includes(combat.weapon);
+  out.capture=false;out.weight=0;
+  if(blocked){st.wasMelee=false;st.age=1;return out;}
+  if(combat){st.wasMelee=melee;st.weapon=combat.weapon;st.age=1;return out;}
+  if(st.wasMelee){st.wasMelee=false;st.age=0;out.capture=true;}
+  st.age=(Number.isFinite(st.age)?st.age:1)+h;
+  const length=st.weapon==='great'?.24:st.weapon==='dual'?.13:.19;
+  out.weight=(1-ease3526(st.age/length))*(1-.65*ease3526((Number(moving)||0)/.8));return out;
+ }
  function readyWeight359(armed,moving,ready){return armed&&Number.isFinite(moving)&&moving<.25?Math.max(0,Math.min(1,Number.isFinite(ready)?ready:0)):0;}
  function idleStance352(weight,id,t){const w=Math.max(0,Math.min(1,Number.isFinite(weight)?weight:0)),d=expression341[id]||expression341.m1,phase=Number.isFinite(t)?t:0;return {spread:.055*w,toe:.035*w,lead:.018*w*Math.sin(phase*.72+d[3])};}
  function idleCombat341(id,weapon,t,weight,out={}){
@@ -413,17 +424,18 @@
   const {vrm}=a;if(a.idleOffset1170){a.root.position.x-=a.idleOffset1170.x;a.root.position.z-=a.idleOffset1170.z;a.idleOffset1170=null}dt=Number.isFinite(dt)?Math.min(.35,Math.max(0,dt)):0;a.elapsed=(a.elapsed||0)+dt;a.motion??=WWMotion.newState();let j=jump&&typeof jump==='object'?jump:{height:Number.isFinite(jump)?jump:0,velocity:0},v=WWMotion.step(a.motion,dt,gait,j,mode,a.motionProfile),t=a.elapsed;
   a.weight=a.motion.walk+a.motion.run;const settle=mode==='idle'&&!WWMotion.phaseOf(j)?Math.max(0,1-(a.weight+a.motion.jump)*5):0;
   if(settle>0){v={...v};const blend=(x,y)=>x+(y-x)*settle;v.hipSide=blend(v.hipSide,v.hipSide*.22);v.hipYaw=blend(v.hipYaw,v.hipYaw*.35);v.hipRoll=blend(v.hipRoll,v.hipRoll*.30);v.hipX=blend(v.hipX,.012);v.hipY=blend(v.hipY,-.022);for(const side of ['L','R']){v['hip'+side]=blend(v['hip'+side],-.11);v['knee'+side]=blend(v['knee'+side],.22);v['ankle'+side]=blend(v['ankle'+side],-.11)}}
+  const pivot=WWMotion.pivot3532(a.pivot3532??={},dt,j.turn,j.speed,detail===0&&Number.isFinite(j.turn)&&Number.isFinite(j.speed)&&!j.combat291&&!WWMotion.phaseOf(j)&&['idle','walk','run'].includes(mode));
   function bone(name,x=0,y=0,z=0){let b=vrm.humanoid.getNormalizedBoneNode(name);if(b)b.rotation.set(x,y,z)}
   const left=a.armDown?.left??1,right=a.armDown?.right??-1,sign=a.legSign||1;
-  const hips=vrm.humanoid.getNormalizedBoneNode('hips');if(hips&&a.hipsRest){hips.position.copy(a.hipsRest);hips.position.y+=v.hipY;hips.position.x+=v.hipSide||0}
-  bone('hips',sign*v.hipX,v.hipYaw,v.hipRoll);bone('spine',sign*v.spineX,v.spineYaw,v.spineRoll);bone('chest',sign*v.spineX*.3,-v.shoulderY,v.spineRoll*.3);
+  const hips=vrm.humanoid.getNormalizedBoneNode('hips');if(hips&&a.hipsRest){hips.position.copy(a.hipsRest);hips.position.y+=v.hipY-pivot.drop;hips.position.x+=(v.hipSide||0)+pivot.shift}
+  bone('hips',sign*v.hipX,v.hipYaw+pivot.yaw,v.hipRoll);bone('spine',sign*v.spineX,v.spineYaw,v.spineRoll);bone('chest',sign*v.spineX*.3,-v.shoulderY,v.spineRoll*.3);
   bone('leftShoulder',0,v.shoulderY,0);bone('rightShoulder',0,-v.shoulderY,0);
   bone('leftUpperArm',sign*v.armL,0,left*(Math.PI/2-v.spread));bone('rightUpperArm',sign*v.armR,0,right*(Math.PI/2-v.spread));
   bone('leftLowerArm',-sign*v.elbowL,0,0);bone('rightLowerArm',-sign*v.elbowR,0,0);
   // Relax the standing silhouette slightly; locomotion and action overlays retain their authored targets.
   const relaxed352=idleStance352(settle,a.motionProfile,t),legL3523=vrm.humanoid.getNormalizedBoneNode('leftUpperLeg'),legR3523=vrm.humanoid.getNormalizedBoneNode('rightUpperLeg'),legDir3523=Math.sign(stanceSpread3523(legL3523?.position.x,legR3523?.position.x,.2));
-  bone('leftUpperLeg',sign*(v.hipL+relaxed352.lead),relaxed352.toe,legDir3523*relaxed352.spread);bone('rightUpperLeg',sign*(v.hipR-relaxed352.lead),-relaxed352.toe,-legDir3523*relaxed352.spread);
-  bone('leftLowerLeg',sign*v.kneeL);bone('rightLowerLeg',sign*v.kneeR);bone('leftFoot',sign*v.ankleL);bone('rightFoot',sign*v.ankleR);
+  bone('leftUpperLeg',sign*(v.hipL+relaxed352.lead+pivot.hipL),relaxed352.toe+pivot.toeL,legDir3523*relaxed352.spread);bone('rightUpperLeg',sign*(v.hipR-relaxed352.lead+pivot.hipR),-relaxed352.toe+pivot.toeR,-legDir3523*relaxed352.spread);
+  bone('leftLowerLeg',sign*Math.min(1.12,v.kneeL+pivot.kneeL));bone('rightLowerLeg',sign*Math.min(1.12,v.kneeR+pivot.kneeR));bone('leftFoot',sign*v.ankleL);bone('rightFoot',sign*v.ankleR);
   // Distribute head motion over neck and head; counter the chest without snapping.
   const neck=vrm.humanoid.getNormalizedBoneNode('neck');
   if(neck){bone('neck',sign*v.headX*.35,v.headY*.30,v.headZ*.35);bone('head',sign*v.headX*.65,v.headY*.70,v.headZ*.65)}else bone('head',sign*v.headX,v.headY,v.headZ);
@@ -562,8 +574,8 @@
   const support3525=typeof WWFootIK.supportPhase3525==='function'?WWFootIK.supportPhase3525(combat,ready320,a.support3525??={}):null;
   if(!socialBlocked256&&support3525?.active&&bw320>.05){const q=support3525,w=bw320,bias=q.bias*w;if(hips){hips.position.x+=legDir3523*bias*.025;hips.position.y-=Math.abs(bias)*.012;}const add=(name,x,y,z)=>{const n=vrm.humanoid.getNormalizedBoneNode(name);if(n){n.rotation.x+=x;n.rotation.y+=y;n.rotation.z+=z;}};add('leftLowerLeg',sign*bias*.10,0,0);add('rightLowerLeg',-sign*bias*.10,0,0);add('leftFoot',-sign*bias*.055,0,0);add('rightFoot',sign*bias*.055,0,0);add('spine',sign*q.load*w*-.025,0,-bias*.025);add('chest',sign*q.transfer*w*.035,0,bias*.018);}
   const engaged308=(!!combat||bw320>.005||['drawing','stowing'].includes(j.draw3523?.phase))&&!socialBlocked256,blend308=1-Math.exp(-Math.min(dt,.08)/(engaged308?(combat?.weapon==='great'?.060:combat?.weapon==='dual'?.030:.043):.10));
-  const transition=transition3526(a.flowTransition3526??={},combat,dt,socialBlocked256);
-  if(engaged308||filter308.weight>.001){filter308.weight=engaged308?1:filter308.weight*(1-blend308);for(const item of filter308.bones){if(!item.node)continue;if(transition.capture&&!item.leg)(item.from3526??=new a.T.Quaternion()).copy(item.q);if(transition.weight>0&&item.from3526&&!item.leg)item.node.quaternion.slerp(item.from3526,transition.weight);const recovery=!combat&&!engaged308;const alpha=recovery?1-Math.exp(-Math.min(.1,dt)/(item.leg?.12:.15)):blendRate339(dt,combat?.weapon,combat?.kind,combat?.progress,combat?.impact,item.leg);item.q.slerp(item.node.quaternion,alpha);item.node.quaternion.copy(item.q)}}else for(const item of filter308.bones)if(item.node)item.q.copy(item.node.quaternion);
+  const transition=transition3526(a.flowTransition3526??={},combat,dt,socialBlocked256),recoveryPhase=recovery3532(a.recovery3532??={},combat,dt,socialBlocked256||!['idle','walk','run'].includes(mode)||['drawing','stowing'].includes(j.draw3523?.phase),a.weight,a.recoveryOut3532??={});
+  if(engaged308||filter308.weight>.001||recoveryPhase.weight>0){filter308.weight=engaged308?1:filter308.weight*(1-blend308);for(const item of filter308.bones){if(!item.node)continue;if(transition.capture&&!item.leg)(item.from3526??=new a.T.Quaternion()).copy(item.q);if(transition.weight>0&&item.from3526&&!item.leg)item.node.quaternion.slerp(item.from3526,transition.weight);if(!item.leg){if(recoveryPhase.capture)(item.recovery3532??=new a.T.Quaternion()).copy(item.q);if(recoveryPhase.weight>0&&item.recovery3532)item.node.quaternion.slerp(item.recovery3532,recoveryPhase.weight);}const recovery=!combat&&!engaged308;const alpha=recovery?1-Math.exp(-Math.min(.1,dt)/(item.leg?.12:.15)):blendRate339(dt,combat?.weapon,combat?.kind,combat?.progress,combat?.impact,item.leg);item.q.slerp(item.node.quaternion,alpha);item.node.quaternion.copy(item.q)}}else for(const item of filter308.bones)if(item.node)item.q.copy(item.node.quaternion);
   if(socialBlocked256){filter308.weight=0;for(const item of filter308.bones)if(item.node)item.q.copy(item.node.quaternion)}
   if(!socialBlocked256&&bw320>.08&&!combat?.airborne&&!combat?.air323&&!combat?.roll334&&!['down','recover','dodge'].includes(combat?.kind)&&legL3523&&legR3523){const minimum=.08*Math.min(1,bw320*2);for(const [node,dir] of [[legL3523,legDir3523],[legR3523,-legDir3523]]){node.rotation.z=dir*Math.max(minimum,Math.min(.48,node.rotation.z*dir));const item=filter308.bones.find(q=>q.node===node);if(item)item.q.copy(node.quaternion);}}
   let stance3525=null;
@@ -593,5 +605,5 @@
   if(measure140&&mode==='idle'&&a.weight<.05&&!WWMotion.phaseOf(j)){vrm.scene.updateMatrixWorld(true);const h=vrm.humanoid.getRawBoneNode('head'),l=vrm.humanoid.getRawBoneNode('leftHand'),r=vrm.humanoid.getRawBoneNode('rightHand'),ls=vrm.humanoid.getRawBoneNode('leftUpperArm'),rs=vrm.humanoid.getRawBoneNode('rightUpperArm');if(h&&l&&r&&ls&&rs){const hy=h.matrixWorld.elements[13];a.handsBelowHead=l.matrixWorld.elements[13]<hy&&r.matrixWorld.elements[13]<hy;a.handsDown=l.matrixWorld.elements[13]<ls.matrixWorld.elements[13]&&r.matrixWorld.elements[13]<rs.matrixWorld.elements[13]}}
  }
  function release(a){if(!a||a.released335)return;a.released335=true;try{if(a.spring316?.active)springMotion316(a,{},false)}catch{}try{if(typeof WWIdentity!=='undefined')WWIdentity.clear(a)}finally{a.root.removeFromParent();try{a.dispose?.()}finally{a.contacts={};a.combatFilter308=null;a.dispose=null;}}}
- const api={carryPath3531,carryMotion3531,relaxedReady3531,fallbackSources3527,flow3526,transition3526,sheathPath3526,modelKey3524,bodyShapes3523,shapePoint3523,stanceSpread3523,carry3523,readyWeight359,comboEnvelope353,idleStance352,appearance342,materialRole342,materialPolicy342,snapshotMaterial342,finishMaterial342,expression341,kineticFrame341,idleCombat341,smoothKey339,blendRate339,ultimate338,ultimateFrame338,ultimatePath338,createLoadQueue335,loadQueueStats335:()=>({...loadQueue335.stats(),player:playerQueue3527.stats()}),dodgePose334,weaponKeyframe321,clips321,actionFootwork320,boundedFootwork320,danceProfiles320,combatBody320,combatGrip312,fingerTargets163,fingerResponse251,setupFingers163,animateFingers163,load,animate,sources,roster,preset,applyPreset,release,heightFactor,createBufferCache140,bufferStats140:()=>buffers.stats()};if(typeof module!=='undefined')module.exports=api;else window.WWVRM=api;
+ const api={recovery3532,carryPath3531,carryMotion3531,relaxedReady3531,fallbackSources3527,flow3526,transition3526,sheathPath3526,modelKey3524,bodyShapes3523,shapePoint3523,stanceSpread3523,carry3523,readyWeight359,comboEnvelope353,idleStance352,appearance342,materialRole342,materialPolicy342,snapshotMaterial342,finishMaterial342,expression341,kineticFrame341,idleCombat341,smoothKey339,blendRate339,ultimate338,ultimateFrame338,ultimatePath338,createLoadQueue335,loadQueueStats335:()=>({...loadQueue335.stats(),player:playerQueue3527.stats()}),dodgePose334,weaponKeyframe321,clips321,actionFootwork320,boundedFootwork320,danceProfiles320,combatBody320,combatGrip312,fingerTargets163,fingerResponse251,setupFingers163,animateFingers163,load,animate,sources,roster,preset,applyPreset,release,heightFactor,createBufferCache140,bufferStats140:()=>buffers.stats()};if(typeof module!=='undefined')module.exports=api;else window.WWVRM=api;
 })();
