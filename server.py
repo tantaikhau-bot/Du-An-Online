@@ -12,9 +12,9 @@ import os, sqlite3, json, hashlib, secrets, hmac, time, re
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent
-RELEASE_VERSION='35.3.4'
-RELEASE_BUILD='35.3.4-signature-styles'
-RELEASE_NAME='Signature Styles'
+RELEASE_VERSION='35.3.5'
+RELEASE_BUILD='35.3.5-weapon-flow'
+RELEASE_NAME='Weapon Flow'
 def canonical_avatar3528(path):
  parts=urlsplit(path)
  if parts.path!='/play':return None
