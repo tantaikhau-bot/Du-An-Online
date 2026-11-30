@@ -73,6 +73,20 @@
   st.amount=mix(st.amount||0,goal,1-Math.exp(-h/(goal>(st.amount||0)?.055:.19)));
   return st;
  }
+ // V35.3.2: grounded pivot weight transfer, driven by actual heading velocity.
+ function pivot3532(st,dt,turn,speed,enabled){
+  const h=clamp(Number.isFinite(dt)?dt:0,0,.1),v=clamp(Number.isFinite(turn)?turn:0,-8,8),pace=clamp(Number.isFinite(speed)?speed:0,0,5.5);
+  if(!enabled){st.weight=0;st.direction=0;st.phase=0;st.kneeL=st.kneeR=st.hipL=st.hipR=st.toeL=st.toeR=st.shift=st.yaw=st.drop=0;return st;}
+  const goal=smooth((Math.abs(v)-.35)/2.5)*(1-smooth((pace-.3)/2.0)),old=st.weight||0;
+  st.weight=mix(old,goal,1-Math.exp(-h/(goal>old?.075:.13)));
+  st.direction=mix(st.direction||0,Math.sign(v)*goal,1-Math.exp(-h/.085));
+  if(old<.015&&goal>.08)st.phase=0;
+  st.phase=((st.phase||0)+h*(2.0+Math.abs(v)*.27)*smooth(st.weight/.18))%1;
+  const swing=Math.sin(st.phase*TAU),left=smooth(Math.max(0,swing)),right=smooth(Math.max(0,-swing)),w=st.weight,d=st.direction;
+  st.kneeL=.15*left*w;st.kneeR=.15*right*w;st.hipL=-.065*left*w;st.hipR=-.065*right*w;
+  st.toeL=.14*d*(.4+.6*left);st.toeR=.14*d*(.4+.6*right);st.shift=.016*w*(right-left);st.yaw=-.09*d;st.drop=.012*w;
+  return st;
+ }
  function step(st,dt,gait=0,j={},mode='idle',id='m1'){
   dt=Number.isFinite(dt)?clamp(dt,0,.35):0;gait=Number.isFinite(gait)?clamp(gait):0;st.time+=dt;let cfg=profile(id),phase=phaseOf(j);
   // V25.0: locomotion follows actual movement when available. Preview and remote fallback retain gait input.
@@ -172,5 +186,5 @@
  for(let i=0;i<keys.length;i++){const k=keys[i],vk=k+'Velocity';let x=c(f(st[k]),-bounds[i],bounds[i]),v=c(f(st[vk]),-5,5),remaining=seconds;if(f(dt)>.18)v=0;while(remaining>1e-7){const h=Math.min(remaining,1/120);v+=(rates[i]*(targets[i]-x)-damping[i]*v)*h;x+=v*h;remaining-=h;}const bounded=c(x,i===2?0:-bounds[i],bounds[i]);st[k]=bounded;st[vk]=bounded===x?c(v,-5,5):0;}
  st.pitch=st.clothPitch;st.roll=st.clothRoll;st.wind=wind;return st;
 }
- const api={stopSettle3531,turnFollow3512,locomotion341,secondary337,secondary316,newState,step,phaseOf,landingEnvelope252,npcLOD,profile,profiles,animalState,actionBlend132,expression132,socialLook255,secondary132};if(typeof module!=='undefined')module.exports=api;else root.WWMotion=api;
+ const api={pivot3532,stopSettle3531,turnFollow3512,locomotion341,secondary337,secondary316,newState,step,phaseOf,landingEnvelope252,npcLOD,profile,profiles,animalState,actionBlend132,expression132,socialLook255,secondary132};if(typeof module!=='undefined')module.exports=api;else root.WWMotion=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
