@@ -3448,8 +3448,9 @@ let walkPhase62=0;const blend62=new WeakMap();
   if(warmPending3537||now<warmNext3537||reducedFX297.matches||typeof window.requestIdleCallback!=='function')return;
   const c=combat290;
   const jobs=[['skill',()=>c.fx296,ensureSkillPool3537],['ground',()=>groundFX302.slots,ensureGroundPool3537],['contact',()=>contacts314.slots,ensureContactPool3537]];
+  warmNext3537=now+300;
   const job=jobs.find(([key,ready])=>!visualFailures317.has(key)&&!ready());if(!job)return;
-  warmPending3537=true;warmNext3537=now+300;
+  warmPending3537=true;
   window.requestIdleCallback(deadline=>{
    warmPending3537=false;
    if(!active||document.hidden||gpu344.lost||!c.allowed317||c.move||c.hp<100||reducedFX297.matches||deadline.timeRemaining()<5||job[1]())return;
