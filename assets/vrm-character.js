@@ -308,7 +308,7 @@
  function travelCarry3535(st,id,weapon,dt,gait,air,amount,enabled,combat,out={}){
   const rows=carryStyles3535[weapon],h=Math.max(0,Math.min(.1,Number.isFinite(dt)?dt:0)),g=Math.max(0,Math.min(1,Number(gait)||0)),lift=Math.max(0,Math.min(1,Number(air)||0));
   const valid=!!rows&&enabled&&!combat,goal=valid?ease3526((Math.max(0,Math.min(1,Number(amount)||0))-.55)/.43):0;
-  if(!valid||st.weapon!==weapon){st.weight=0;st.weapon=weapon;st.gait=g;st.air=lift;}
+  if(!valid||st.weapon!==weapon||!Number.isFinite(st.weight)){st.weight=0;st.weapon=weapon;st.gait=g;st.air=lift;}
   st.weight+=(goal-st.weight)*(1-Math.exp(-h/(goal>st.weight?.10:.14)));st.gait+=(g-st.gait)*(1-Math.exp(-h/.11));st.air+=(lift-st.air)*(1-Math.exp(-h/.07));
   out.weight=st.weight;out.pose??=[];
   if(!rows){out.weight=0;return out;}
@@ -318,6 +318,12 @@
   // One free hand stays on the native locomotion solver.
   out.right=weapon==='bow'?0:out.weight;out.left=['great','dual','bow'].includes(weapon)?out.weight:0;
   return out;
+ }
+ // Weapon-specific defensive body language, only visual; guard timing is unchanged.
+ function defense3535(id,combat,out={}){
+  const w=combat?.weapon,row=signature3534[id],p=Math.max(0,Math.min(1,Number(combat?.progress)||0)),guard=combat?.kind==='guard',dodge=combat?.kind==='dodge';
+  const env=guard||dodge?ease3526(p/.15)*ease3526((1-p)/.18):0,heavy=w==='great',dual=w==='dual',ranged=w==='bow'||w==='staff',dir=Math.max(-1,Math.min(1,Number(combat?.dodgeSide328)||0)),style=row?.[0]===w?row[3][1]:.05;
+  out.weight=env;out.chest=env*(guard?(heavy?.055:ranged?-.035:.025):-.025);out.shoulder=env*(heavy?.07:dual?.045:.025);out.wrist=env*(dual?.10:heavy?.035:ranged?.02:.055);out.head=env*(dodge?dir*.09:0);out.knee=env*(style+.025);return out;
  }
  function signatureReady3534(id,weapon,b){
   const row=signature3534[id];if(!row||row[0]!==weapon)return b;
@@ -672,6 +678,7 @@
   // Small anticipatory head/shoulder lead and follow-through before quaternion filtering.
   const gesture=gesture3533(!socialBlocked256?combat:null,a.gesture3533??={});
   if(!socialBlocked256&&detail===0&&combat){const add=(name,x,y,z)=>{const n=vrm.humanoid.getNormalizedBoneNode(name);if(n){n.rotation.x+=x;n.rotation.y+=y;n.rotation.z+=z;}};add('neck',0,gesture.head*.45,0);add('head',0,gesture.head*.55,0);add('chest',0,gesture.chest,0);add('rightShoulder',-sign*gesture.shoulder,0,right*gesture.shoulder*.18);add('rightHand',0,gesture.wrist*.25,gesture.wrist);if(combat.weapon==='dual')add('leftHand',0,-gesture.wrist*.25,-gesture.wrist);if(gesture.guard>0&&!combat.airborne){const w=gesture.guard;if(hips)hips.position.y-=.012*w;add('spine',-sign*.045*w,0,0);add('leftLowerLeg',sign*.055*w,0,0);add('rightLowerLeg',sign*.085*w,0,0);}}
+  if(!socialBlocked256&&detail===0&&combat&&!combat.roll334&&!combat.airborne){const d=defense3535(a.motionProfile,combat,a.defense3535??={});if(d.weight>.001){const add=(name,x,y,z)=>{const n=vrm.humanoid.getNormalizedBoneNode(name);if(n){n.rotation.x+=x;n.rotation.y+=y;n.rotation.z+=z;}};add('chest',sign*d.chest,0,0);add('head',0,d.head,0);add('rightShoulder',-sign*d.shoulder,0,0);add('rightHand',0,0,d.wrist);if(combat.weapon==='dual')add('leftHand',0,0,-d.wrist);add('leftLowerLeg',sign*d.knee*.65,0,0);add('rightLowerLeg',sign*d.knee*.85,0,0);}}
   // Damp bone rotations on entry, release and recovery, rather than snapping to each procedural pose.
   if(!socialBlocked256&&['drawing','stowing'].includes(j.draw3523?.phase)){const t=j.draw3523.amount,weight=carryPath3531(t,1,j.weapon307,a.drawPose3531??={}).reach*.82;overlay('rightUpperArm',-sign*(.30+.55*t),-.35*(1-t),right*(1.20-.42*t),weight);overlay('rightLowerArm',-sign*(.70+.25*t),0,0,weight);if(j.weapon307==='dual'){overlay('leftUpperArm',-sign*(.30+.55*t),.35*(1-t),left*(1.20-.42*t),weight);overlay('leftLowerArm',-sign*(.70+.25*t),0,0,weight)}}
   const support3525=typeof WWFootIK.supportPhase3525==='function'?WWFootIK.supportPhase3525(combat,ready320,a.support3525??={}):null;
@@ -708,5 +715,5 @@
   if(measure140&&mode==='idle'&&a.weight<.05&&!WWMotion.phaseOf(j)){vrm.scene.updateMatrixWorld(true);const h=vrm.humanoid.getRawBoneNode('head'),l=vrm.humanoid.getRawBoneNode('leftHand'),r=vrm.humanoid.getRawBoneNode('rightHand'),ls=vrm.humanoid.getRawBoneNode('leftUpperArm'),rs=vrm.humanoid.getRawBoneNode('rightUpperArm');if(h&&l&&r&&ls&&rs){const hy=h.matrixWorld.elements[13];a.handsBelowHead=l.matrixWorld.elements[13]<hy&&r.matrixWorld.elements[13]<hy;a.handsDown=l.matrixWorld.elements[13]<ls.matrixWorld.elements[13]&&r.matrixWorld.elements[13]<rs.matrixWorld.elements[13]}}
  }
  function release(a){if(!a||a.released335)return;a.released335=true;try{if(a.spring316?.active)springMotion316(a,{},false)}catch{}try{if(typeof WWIdentity!=='undefined')WWIdentity.clear(a)}finally{a.root.removeFromParent();try{a.dispose?.()}finally{a.contacts={};a.combatFilter308=null;a.dispose=null;}}}
- const api={travelCarry3535,carryStyles3535,signatureReady3534,signature3534,signaturePose3534,signatureBody3534,gesture3533,gripContact3533,recovery3532,carryPath3531,carryMotion3531,relaxedReady3531,fallbackSources3527,flow3526,transition3526,sheathPath3526,modelKey3524,bodyShapes3523,shapePoint3523,stanceSpread3523,carry3523,readyWeight359,comboEnvelope353,idleStance352,appearance342,materialRole342,materialPolicy342,snapshotMaterial342,finishMaterial342,expression341,kineticFrame341,idleCombat341,smoothKey339,blendRate339,ultimate338,ultimateFrame338,ultimatePath338,createLoadQueue335,loadQueueStats335:()=>({...loadQueue335.stats(),player:playerQueue3527.stats()}),dodgePose334,weaponKeyframe321,clips321,actionFootwork320,boundedFootwork320,danceProfiles320,combatBody320,combatGrip312,fingerTargets163,fingerResponse251,setupFingers163,animateFingers163,load,animate,sources,roster,preset,applyPreset,release,heightFactor,createBufferCache140,bufferStats140:()=>buffers.stats()};if(typeof module!=='undefined')module.exports=api;else window.WWVRM=api;
+ const api={defense3535,travelCarry3535,carryStyles3535,signatureReady3534,signature3534,signaturePose3534,signatureBody3534,gesture3533,gripContact3533,recovery3532,carryPath3531,carryMotion3531,relaxedReady3531,fallbackSources3527,flow3526,transition3526,sheathPath3526,modelKey3524,bodyShapes3523,shapePoint3523,stanceSpread3523,carry3523,readyWeight359,comboEnvelope353,idleStance352,appearance342,materialRole342,materialPolicy342,snapshotMaterial342,finishMaterial342,expression341,kineticFrame341,idleCombat341,smoothKey339,blendRate339,ultimate338,ultimateFrame338,ultimatePath338,createLoadQueue335,loadQueueStats335:()=>({...loadQueue335.stats(),player:playerQueue3527.stats()}),dodgePose334,weaponKeyframe321,clips321,actionFootwork320,boundedFootwork320,danceProfiles320,combatBody320,combatGrip312,fingerTargets163,fingerResponse251,setupFingers163,animateFingers163,load,animate,sources,roster,preset,applyPreset,release,heightFactor,createBufferCache140,bufferStats140:()=>buffers.stats()};if(typeof module!=='undefined')module.exports=api;else window.WWVRM=api;
 })();
