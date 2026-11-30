@@ -419,13 +419,13 @@
   const active=melee&&['strike','spin'].includes(kind),dir=(combat?.combo|0)%2?-1:1,heavy=id==='great',dual=id==='dual';
   const load=active&&p<hit?Math.sin(Math.PI*ease3526(p/hit)):0,follow=active&&p>hit?Math.sin(Math.PI*ease3526((p-hit)/(1-hit))):0,env=ease3526(p/.09)*ease3526((1-p)/.16);
   const f=env*(heavy?.74:dual?1.1:1);
-  out.shoulder=f*(.055*load+.085*follow);out.wrist=dir*f*(.04*load+.09*follow);out.head=dir*f*(.095*load-.035*follow);out.chest=dir*f*(-.05*load+.075*follow);
+  out.shoulder=f*(.055*load+.085*follow);out.wrist=dir*f*(.04*load+.09*follow)||0;out.head=dir*f*(.095*load-.035*follow)||0;out.chest=dir*f*(-.05*load+.075*follow)||0;
   out.guard=kind==='guard'?ease3526(p/.14)*ease3526((1-p)/.15):0;
   return out;
  }
  function gripContact3533(draw,combat){
   if(!draw||draw.phase==='none'||draw.phase==='drawn')return 1;
-  if(draw.phase==='sheathed')return combat?0:0;
+  if(draw.phase==='sheathed')return 0;
   return ease3526((Math.max(0,Math.min(1,Number(draw.amount)||0))-.035)/.20);
  }
  function readyWeight359(armed,moving,ready){return armed&&Number.isFinite(moving)&&moving<.25?Math.max(0,Math.min(1,Number.isFinite(ready)?ready:0)):0;}
