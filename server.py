@@ -12,9 +12,9 @@ import os, sqlite3, json, hashlib, secrets, hmac, time, re
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent
-RELEASE_VERSION='35.2.8'
-RELEASE_BUILD='35.2.8-vrm-model-recovery'
-RELEASE_NAME='VRM Model Recovery'
+RELEASE_VERSION='35.2.9'
+RELEASE_BUILD='35.2.9-performance-recovery'
+RELEASE_NAME='Performance Recovery'
 def canonical_avatar3528(path):
  parts=urlsplit(path)
  if parts.path!='/play':return None
@@ -62,16 +62,21 @@ def horse_asset148():
 AUDIO151={"day":"https://opengameart.org/sites/default/files/SunsetWalk.ogg","forest":"https://opengameart.org/sites/default/files/iremos_forest_in_game.ogg","night":"https://opengameart.org/sites/default/files/whispers_in_the_fog.ogg","battle":"https://opengameart.org/sites/default/files/fairy_battles_bpm180_0.ogg","river":"https://opengameart.org/sites/default/files/waterflow.mp3","hoofGrass":"https://sfxmint.com/dl/animal-horse-gallop-09.mp3","hoofStone":"https://sfxmint.com/dl/animal-horse-gallop-07.mp3","grass":"https://sfxmint.com/dl/footsteps-single-01.mp3","stone":"https://sfxmint.com/dl/footsteps-single-15.mp3","wood":"https://sfxmint.com/dl/footsteps-single-21.mp3","rain":"https://sfxmint.com/dl/ambience-rain-67.mp3","birds":"https://sfxmint.com/dl/ambience-forest-54.mp3","strike":"https://sfxmint.com/dl/sword-clash-12.mp3","cat":"https://sfxmint.com/dl/animal-cat-meow-41.mp3"}
 _audio_cache151={}
 _audio_retry151={}
+_audio_host_retry3529={}
+_audio_failures3529={}
 _audio_lock151=threading.Lock()
 _audio_slots151=threading.BoundedSemaphore(2)
 def audio_asset151(key):
  url=AUDIO151.get(key)
  if not url:return None
+ host=urlsplit(url).hostname
  with _audio_lock151:
-  if key in _audio_cache151:return _audio_cache151[key]
-  if time.monotonic()<_audio_retry151.get(key,0):return None
+  if key in _audio_cache151:
+   result=_audio_cache151.pop(key);_audio_cache151[key]=result;return result
+  now=time.monotonic()
+  if now<max(_audio_retry151.get(key,0),_audio_host_retry3529.get(host,0)):return None
   if not _audio_slots151.acquire(blocking=False):return None
-  _audio_retry151[key]=time.monotonic()+20
+  _audio_retry151[key]=now+20
  try:
   with urlopen(Request(url,headers={'User-Agent':'WishWorld/15.1'}),timeout=10) as response:
    data=response.read(5*1024*1024+1)
@@ -83,8 +88,15 @@ def audio_asset151(key):
   with _audio_lock151:
    while _audio_cache151 and sum(len(x[0]) for x in _audio_cache151.values())+len(data)>14*1024*1024:_audio_cache151.pop(next(iter(_audio_cache151)))
    _audio_cache151[key]=result
+   _audio_retry151.pop(key,None);_audio_failures3529.pop(key,None)
   return result
  except Exception as e:
+  with _audio_lock151:
+   failures=min(5,_audio_failures3529.get(key,0)+1);_audio_failures3529[key]=failures
+   now=time.monotonic();delay=min(600,45*2**(failures-1))
+   _audio_retry151[key]=now+delay
+   if getattr(e,'code',None)==429:
+    _audio_host_retry3529[host]=max(_audio_host_retry3529.get(host,0),now+120)
   print('audio151',key,type(e).__name__,str(e)[:100],flush=True)
   return None
  finally:_audio_slots151.release()
