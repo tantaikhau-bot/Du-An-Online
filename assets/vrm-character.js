@@ -294,6 +294,15 @@
   let k=0;while(k<4&&t>times321[k+1])k++;const u=clamp((t-times321[k])/(times321[k+1]-times321[k]),0,1);
   for(let n=0;n<10;n++)out[n]=u===0?clip[k][n]:u===1?clip[k+1][n]:smoothKey339(clip,k,n,u);return out;
  }
+ function signatureReady3534(id,weapon,b){
+  const row=signature3534[id];if(!row||row[0]!==weapon)return b;
+  const w=Math.max(0,Math.min(1,b.weight||0)),heavy=weapon==='great',bow=weapon==='bow',dual=weapon==='dual';
+  b.width=Math.min(.44,.19+row[3][0]+(heavy?.065:bow?.035:dual?.025:0));
+  const lead=bow?-.14:heavy?.13:dual?.08:.10;
+  b.leftHip=-.12+lead;b.rightHip=-.12-lead;
+  b.leftKnee=.18+row[3][1]*.8;b.rightKnee=.18+row[3][1]*.5;
+  b.leftFoot=-b.leftKnee*.57;b.rightFoot=-b.rightKnee*.57;b.hipYaw=lead*.42;b.chestYaw=-lead*.25;b.drop=-.025-row[3][1]*.1*w;return b;
+ }
  function signatureBody3534(id,combat,b){
   const row=signature3534[id];if(!row||row[0]!==combat?.weapon||!['strike','spin'].includes(combat.kind)||combat.airborne||combat.air323)return b;
   const [width,knee,twist,shift]=row[3],p=Math.max(0,Math.min(1,Number(combat.progress)||0)),env=ease3526(p/.12)*ease3526((1-p)/.18),dir=(combat.combo|0)%2?-1:1,load=env*(.45+.55*(b.load||0)),cut=env*(b.cut||0);
@@ -600,7 +609,7 @@
    }
   }
   // V31.9: full-body choreography with asymmetric stance and continuous follow-through.
-  const ready320=relaxedReady3531(a.ready3531??={},dt,armed308,a.weight,j.ready320,socialBlocked256||!['idle','walk','run'].includes(mode)),body320=combatBody320(!socialBlocked256?combat:null,ready320,a.body320??={}),bw320=body320.weight;if(!socialBlocked256)signatureBody3534(a.motionProfile,combat,body320);
+  const ready320=relaxedReady3531(a.ready3531??={},dt,armed308,a.weight,j.ready320,socialBlocked256||!['idle','walk','run'].includes(mode)),body320=combatBody320(!socialBlocked256?combat:null,ready320,a.body320??={}),bw320=body320.weight;if(!combat&&ready320>0&&!socialBlocked256)signatureReady3534(a.motionProfile,j.weapon307,body320);if(!socialBlocked256)signatureBody3534(a.motionProfile,combat,body320);
   if(bw320>.001){
    const b=body320,w=bw320,dir=(combat?.combo|0)%2?-1:1,step=actionFootwork320(combat,combat?.progress,a.motionProfile,a.dance320??={});
    if(hips){hips.position.y+=b.drop*w;hips.position.x+=b.shift*w;}
@@ -672,5 +681,5 @@
   if(measure140&&mode==='idle'&&a.weight<.05&&!WWMotion.phaseOf(j)){vrm.scene.updateMatrixWorld(true);const h=vrm.humanoid.getRawBoneNode('head'),l=vrm.humanoid.getRawBoneNode('leftHand'),r=vrm.humanoid.getRawBoneNode('rightHand'),ls=vrm.humanoid.getRawBoneNode('leftUpperArm'),rs=vrm.humanoid.getRawBoneNode('rightUpperArm');if(h&&l&&r&&ls&&rs){const hy=h.matrixWorld.elements[13];a.handsBelowHead=l.matrixWorld.elements[13]<hy&&r.matrixWorld.elements[13]<hy;a.handsDown=l.matrixWorld.elements[13]<ls.matrixWorld.elements[13]&&r.matrixWorld.elements[13]<rs.matrixWorld.elements[13]}}
  }
  function release(a){if(!a||a.released335)return;a.released335=true;try{if(a.spring316?.active)springMotion316(a,{},false)}catch{}try{if(typeof WWIdentity!=='undefined')WWIdentity.clear(a)}finally{a.root.removeFromParent();try{a.dispose?.()}finally{a.contacts={};a.combatFilter308=null;a.dispose=null;}}}
- const api={signature3534,signaturePose3534,signatureBody3534,gesture3533,gripContact3533,recovery3532,carryPath3531,carryMotion3531,relaxedReady3531,fallbackSources3527,flow3526,transition3526,sheathPath3526,modelKey3524,bodyShapes3523,shapePoint3523,stanceSpread3523,carry3523,readyWeight359,comboEnvelope353,idleStance352,appearance342,materialRole342,materialPolicy342,snapshotMaterial342,finishMaterial342,expression341,kineticFrame341,idleCombat341,smoothKey339,blendRate339,ultimate338,ultimateFrame338,ultimatePath338,createLoadQueue335,loadQueueStats335:()=>({...loadQueue335.stats(),player:playerQueue3527.stats()}),dodgePose334,weaponKeyframe321,clips321,actionFootwork320,boundedFootwork320,danceProfiles320,combatBody320,combatGrip312,fingerTargets163,fingerResponse251,setupFingers163,animateFingers163,load,animate,sources,roster,preset,applyPreset,release,heightFactor,createBufferCache140,bufferStats140:()=>buffers.stats()};if(typeof module!=='undefined')module.exports=api;else window.WWVRM=api;
+ const api={signatureReady3534,signature3534,signaturePose3534,signatureBody3534,gesture3533,gripContact3533,recovery3532,carryPath3531,carryMotion3531,relaxedReady3531,fallbackSources3527,flow3526,transition3526,sheathPath3526,modelKey3524,bodyShapes3523,shapePoint3523,stanceSpread3523,carry3523,readyWeight359,comboEnvelope353,idleStance352,appearance342,materialRole342,materialPolicy342,snapshotMaterial342,finishMaterial342,expression341,kineticFrame341,idleCombat341,smoothKey339,blendRate339,ultimate338,ultimateFrame338,ultimatePath338,createLoadQueue335,loadQueueStats335:()=>({...loadQueue335.stats(),player:playerQueue3527.stats()}),dodgePose334,weaponKeyframe321,clips321,actionFootwork320,boundedFootwork320,danceProfiles320,combatBody320,combatGrip312,fingerTargets163,fingerResponse251,setupFingers163,animateFingers163,load,animate,sources,roster,preset,applyPreset,release,heightFactor,createBufferCache140,bufferStats140:()=>buffers.stats()};if(typeof module!=='undefined')module.exports=api;else window.WWVRM=api;
 })();
