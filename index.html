@@ -3089,7 +3089,7 @@ let walkPhase62=0;const blend62=new WeakMap();
    const flame=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{clock:{value:0},alpha:{value:0},tint:{value:new T.Color(0xff7935)}},vertexShader:'varying vec2 vUV;void main(){vUV=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'varying vec2 vUV;uniform float clock;uniform float alpha;uniform vec3 tint;void main(){vec2 p=vUV*2.0-1.0;float f=sin(p.y*13.0-clock*8.0+sin(p.x*9.0+clock*3.0))*0.07;float r=length(vec2(p.x*(1.3+0.25*p.y)+f,p.y*0.86));float a=(1.0-smoothstep(0.12,0.92,r))*(1.0-smoothstep(0.5,1.0,abs(p.y)));float hot=1.0-smoothstep(0.0,0.55,r);gl_FragColor=vec4(mix(tint,vec3(1.0,0.96,0.72),hot),alpha*a);}' }));g.add(flame);
    c.fx296={g,arcs,flashes,lightning,rayData,crest,flame,sigil,path313:{},rings:make(new T.RingGeometry(.92,1,40),3),sparks:make(new T.OctahedronGeometry(.09,0),12),orbs:make(new T.SphereGeometry(.26,12,8),4),ice:make(new T.OctahedronGeometry(.25,0),3),arrows338:make(arrow,5),swords:make(bladeGeo,5)};
   }
-  const f=c.fx296;f.g.visible=true;for(const o of f.g.children)o.visible=false;
+  const f=c.fx296;f.g.visible=true;for(const o of f.g.children)if(o.visible)o.visible=false;
   const tier=Math.max(effectTier100,mobile71?1:0,fxBudget297.tier,drawTier305),limit=tier===2?3:tier===1?6:12,hit=!!m.hit,phase331=fxPhase331(now,m.start,m.impact,m.end,hit),age=phase331.age,ground=visibleGround1153(x,z);
   const set=(o,color,alpha)=>{o.visible=true;o.material.color.setHex(color);o.material.opacity=Math.max(0,Math.min(1,alpha))};
   const ranged=m.kind==='strike'&&['bow','staff'].includes(m.weapon),cast=['fire','ice','storm'].includes(m.kind);
@@ -3098,7 +3098,7 @@ let walkPhase62=0;const blend62=new WeakMap();
    for(let i=0;i<count;i++){const o=f.arcs[i],u=Math.max(0,p-i*.09),yaw=m.yaw+(u-.5)*(m.kind==='spin'?6.28:2.8)*(m.combo%2?-1:1);o.visible=u>.08&&u<.90;o.material.uniforms.tint.value.setHex(m.kind==='strike'?kit304[4]:q.color);o.material.uniforms.alpha.value=Math.sin(Math.PI*u)*(.92-i*.18);o.position.set(x-Math.sin(yaw)*.45,ground+.95+i*.12+Math.max(0,jumpHeight42),z-Math.cos(yaw)*.45);o.rotation.set(m.kind==='spin'?Math.PI/2:.14,yaw,u*1.3+i*.38);o.scale.setScalar(scale);}
   }
   if((m.kind==='fire'||m.kind==='ice'||ranged)&&!hit&&p>.08){
-   const t=phase331.travel,ox=m.origin.x,oz=m.origin.z,base=visibleGround1153(ox,oz),gy=visibleGround1153(m.goal.x,m.goal.z);
+   const t=phase331.travel,ox=m.origin.x,oz=m.origin.z,base=ox===x&&oz===z?ground:visibleGround1153(ox,oz),gy=m.goal.x===x&&m.goal.z===z?ground:visibleGround1153(m.goal.x,m.goal.z);
    const projectile=(o,u)=>{o.position.set(ox+(m.goal.x-ox)*u,base+1.1+(gy-base)*u+Math.sin(u*Math.PI)*.22,oz+(m.goal.z-oz)*u);};
    if(m.kind==='fire'){const o=f.flame;o.visible=true;projectile(o,t);o.quaternion.copy(camera.quaternion);o.scale.set(.78+.25*Math.sin(Math.PI*t),1.28+.25*t,1);o.material.uniforms.tint.value.setHex(0xff7935);o.material.uniforms.clock.value=now*.001;o.material.uniforms.alpha.value=.88;}
    if(m.weapon==='bow'&&ranged){const o=f.arrows338[0];set(o,kit304[4],.95);projectile(o,t);o.rotation.y=Math.atan2(m.goal.x-ox,m.goal.z-oz);}
@@ -3106,7 +3106,7 @@ let walkPhase62=0;const blend62=new WeakMap();
    else{for(let i=0;i<(tier===2?2:4);i++){const o=f.orbs[i];set(o,i?m.kind==='fire'?0xff5b22:kit304[4]:0xfff4cf,.9-i*.17);projectile(o,Math.max(0,t-i*.10));o.scale.setScalar((m.kind==='fire'?1.15:.7)*(1-i*.2));}}
   }
   if(m.kind==='ultimate'||m.kind==='storm'||hit&&(cast||m.kind==='spin'||m.kind==='strike')){
-   const melee=m.kind==='strike'&&!ranged,gx=m.kind==='ultimate'||m.kind==='spin'||melee?x:m.goal.x,gz=m.kind==='ultimate'||m.kind==='spin'||melee?z:m.goal.z,gy=visibleGround1153(gx,gz),radius=m.kind==='ultimate'?4.5:m.kind==='spin'?2.7:m.air323===3?2:m.kind==='strike'?1.1:2.3,col=m.kind==='strike'?kit304[4]:q.color;
+   const melee=m.kind==='strike'&&!ranged,gx=m.kind==='ultimate'||m.kind==='spin'||melee?x:m.goal.x,gz=m.kind==='ultimate'||m.kind==='spin'||melee?z:m.goal.z,gy=gx===x&&gz===z?ground:visibleGround1153(gx,gz),radius=m.kind==='ultimate'?4.5:m.kind==='spin'?2.7:m.air323===3?2:m.kind==='strike'?1.1:2.3,col=m.kind==='strike'?kit304[4]:q.color;
    for(let i=0;i<(tier===2?1:2);i++){const o=f.rings[i],u=Math.max(0,age-i*.12);set(o,i?col:0xfff6e0,hit?(1-u)*(melee?.38:.76):.32);o.rotation.x=-Math.PI/2;o.position.set(gx,gy+.11+i*.04,gz);o.scale.setScalar(hit?.15+u*radius:.3+p*radius*.55);}
    if(hit&&(!melee||m.contactAudio314||m.air323===3))for(let i=0;i<limit;i++){const o=f.sparks[i],a=i*2.39996,rad=age*(radius*.65+i%3*.24);set(o,i%3?col:0xffffff,(1-age)*.9);o.position.set(gx+Math.cos(a)*rad,gy+.35+Math.sin(age*Math.PI)*(.7+i%3*.30),gz+Math.sin(a)*rad);o.rotation.set(age*5,a,age*2);o.scale.set(.65*(1-age)+.02,1.9*(1-age)+.02,.65*(1-age)+.02);}
    if(hit&&m.kind==='fire'){const o=f.flame;o.visible=true;o.position.set(gx,gy+.75,gz);o.quaternion.copy(camera.quaternion);o.scale.set(.9+age*2.8,1.0+age*1.8,1);o.material.uniforms.tint.value.setHex(0xff7935);o.material.uniforms.clock.value=now*.001;o.material.uniforms.alpha.value=(1-age)*.88;}
@@ -3408,7 +3408,7 @@ let walkPhase62=0;const blend62=new WeakMap();
  function moveMob301(m,dx,dz,amount,c){
   const len=Math.hypot(dx,dz);if(len<.04)return false;
   const k=Math.min(amount,len)/len,nx=m.x+dx*k,nz=m.z+dz*k;
-  if(Math.hypot(nx-c.site.x,nz-c.site.z)<=7.5&&walkable4(nx,nz)&&segment4(m,{x:nx,z:nz})&&!c.mobs.some(o=>o!==m&&o.hp>0&&(o.x-nx)**2+(o.z-nz)**2<.49)){m.x=nx;m.z=nz;return true}return false;
+  if((nx-c.site.x)**2+(nz-c.site.z)**2<=56.25&&!c.mobs.some(o=>o!==m&&o.hp>0&&(o.x-nx)**2+(o.z-nz)**2<.49)&&segment4(m,{x:nx,z:nz})){m.x=nx;m.z=nz;return true}return false;
  }
  function tickMob301(m,c,x,z,now,step){
   m.warning.visible=false;
@@ -3425,7 +3425,7 @@ let walkPhase62=0;const blend62=new WeakMap();
      incoming322(c,m,{...a,damage:q.damage},x,z,now,jumpHeight42<.35&&segment4(m,{x,z}));
     }
    }else if(now<(m.evadeUntil330||0)||(threat&&now>=(m.evadeCd330||0)&&m.role!=='charger'&&dist<q.range+1.2)){if(now>=(m.evadeUntil330||0)){m.evadeUntil330=now+270;m.evadeCd330=now+4200;m.evadeSide330=m.sx<c.site.x?-1:1;m.next=Math.max(m.next,now+380);}m.tactic330='evade';const sign=m.evadeSide330||1;if(!moveMob301(m,-dx*.4-dz*sign,-dz*.4+dx*sign,step*q.speed*1.85,c))moveMob301(m,-dx,-dz,step*q.speed,c);
-   }else if(dist<=q.range&&now>=m.next&&segment4(m,{x,z})&&now>=(c.nextWind330||0)&&!c.mobs.some(o=>o!==m&&o.attack301&&Math.abs(o.attack301.hit-(now+q.wind/rage))<650)){
+   }else if(dist<=q.range&&now>=m.next&&now>=(c.nextWind330||0)&&!c.mobs.some(o=>o!==m&&o.attack301&&Math.abs(o.attack301.hit-(now+q.wind/rage))<650)&&segment4(m,{x,z})){
     c.nextWind330=now+420;m.tactic330='attack';m.attack301={x:m.role==='hunter'?m.x:x,z:m.role==='hunter'?m.z:z,radius:q.radius,start:now,hit:now+q.wind/rage};c.note=q.name+' chuẩn bị tấn công!';
    }else{const tactic=m.tactic330=mobTactic330(m.role,dist,q.range,q.aggro,peerAttack);if(tactic==='retreat')moveMob301(m,-dx,-dz,step*q.speed,c);else if(tactic==='flank'){const sign=m.sx<c.site.x?-1:1;moveMob301(m,-dz*sign,dx*sign,step*q.speed*.65,c);}else if(tactic==='approach')moveMob301(m,dx,dz,step*q.speed*rage,c);else if(tactic==='return')moveMob301(m,m.sx-m.x,m.sz-m.z,step*.85,c);}
   }
