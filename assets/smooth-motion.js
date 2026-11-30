@@ -62,6 +62,17 @@
   for(const [key,goal,tau] of [['lead',target,.085],['torso',target,.15],['shoulder',target,.20]]){const prior=Number.isFinite(s[key])?s[key]:0;s[key]=clamp(prior+(goal-prior)*(1-Math.exp(-h/tau)),-1,1)}
   s.headYaw=s.lead*.085;s.chestYaw=s.torso*.045;s.shoulderYaw=s.shoulder*.027;s.roll=-s.torso*.022;return s;
  }
+ // Visual settling after a stop; never change player position or collision.
+ function stopSettle3531(st,dt,speed,grounded,cycle){
+  const h=clamp(Number.isFinite(dt)?dt:0,0,.1),raw=clamp(Number.isFinite(speed)?speed:0,0,5.5);
+  if(!grounded){st.speed=raw;st.amount=0;st.lead=0;st.peak=0;return st;}
+  const previous=Number.isFinite(st.speed)?st.speed:raw;
+  st.speed=mix(previous,raw,1-Math.exp(-h/.12));
+  const brake=clamp((previous-raw)/2.5,0,1),goal=raw<.45?brake:0;
+  if(goal>.08&&!(st.amount>.05))st.lead=Math.cos(Number.isFinite(cycle)?cycle:0)>=0?1:-1;
+  st.amount=mix(st.amount||0,goal,1-Math.exp(-h/(goal>(st.amount||0)?.055:.19)));
+  return st;
+ }
  function step(st,dt,gait=0,j={},mode='idle',id='m1'){
   dt=Number.isFinite(dt)?clamp(dt,0,.35):0;gait=Number.isFinite(gait)?clamp(gait):0;st.time+=dt;let cfg=profile(id),phase=phaseOf(j);
   // V25.0: locomotion follows actual movement when available. Preview and remote fallback retain gait input.
@@ -90,6 +101,11 @@
    armL:l.arm+.065*idleLean+.032*breath*rest-relax*rest,armR:r.arm-.055*idleLean-.028*breath*rest+relax*rest,elbowL:l.elbow+.09*rest*(1+shift),elbowR:r.elbow+.075*rest*(1-shift),hipL:l.hip-(.078+.010*shift)*rest,hipR:r.hip-(.078-.010*shift)*rest,kneeL:l.knee+(.156+.020*shift)*rest,kneeR:r.knee+(.156-.020*shift)*rest,ankleL:l.ankle-(.078+.010*shift)*rest,ankleR:r.ankle-(.078-.010*shift)*rest,spread:(.09+.10*run)*cfg.spread};
   const momentum=locomotion341(st.momentum341??={},dt,measured,j.turn,grounded);if(grounded){v.spineX+=momentum.pitch*.55;v.hipX+=momentum.pitch*.25;v.spineRoll+=momentum.roll*.60;v.headZ-=momentum.roll*.35;v.hipRoll+=momentum.roll*.22;}
   const follow3512=turnFollow3512(st.follow3512??={},dt,j.turn,move,grounded);if(grounded){v.headY+=follow3512.headYaw;v.spineYaw+=follow3512.chestYaw;v.shoulderY+=follow3512.shoulderYaw;v.spineRoll+=follow3512.roll;}
+  const stop=stopSettle3531(st.stop3531??={},dt,known?raw:measured,grounded&&!j.combat291,st.cycle);
+  if(grounded&&stop.amount>.001){const w=stop.amount,dir=stop.lead||1;
+   v.hipY-=.018*w;v.hipSide+=dir*.012*w;v.hipX-=.035*w;v.spineX-=.052*w;v.headX+=.028*w;
+   v.elbowL+=.09*w;v.elbowR+=.09*w;v.kneeL+=.07*w*(dir>0?1:.4);v.kneeR+=.07*w*(dir<0?1:.4);
+  }
   if(phase){
    let amount=phase==='jump_start'?smooth(1-(j.prep||0)/.20):phase==='jump_land'?landingEnvelope252(j.land):0;
    let air=phase==='jump_air',launch=phase==='jump_takeoff',crouch=amount,ascend=clamp((j.velocity||0)/4),descend=clamp(-(j.velocity||0)/4),flight=air||launch,airFlex=flight?mix(.08,.39,smooth(1-Math.abs(j.velocity||0)/3.9)):0;
@@ -156,5 +172,5 @@
  for(let i=0;i<keys.length;i++){const k=keys[i],vk=k+'Velocity';let x=c(f(st[k]),-bounds[i],bounds[i]),v=c(f(st[vk]),-5,5),remaining=seconds;if(f(dt)>.18)v=0;while(remaining>1e-7){const h=Math.min(remaining,1/120);v+=(rates[i]*(targets[i]-x)-damping[i]*v)*h;x+=v*h;remaining-=h;}const bounded=c(x,i===2?0:-bounds[i],bounds[i]);st[k]=bounded;st[vk]=bounded===x?c(v,-5,5):0;}
  st.pitch=st.clothPitch;st.roll=st.clothRoll;st.wind=wind;return st;
 }
- const api={turnFollow3512,locomotion341,secondary337,secondary316,newState,step,phaseOf,landingEnvelope252,npcLOD,profile,profiles,animalState,actionBlend132,expression132,socialLook255,secondary132};if(typeof module!=='undefined')module.exports=api;else root.WWMotion=api;
+ const api={stopSettle3531,turnFollow3512,locomotion341,secondary337,secondary316,newState,step,phaseOf,landingEnvelope252,npcLOD,profile,profiles,animalState,actionBlend132,expression132,socialLook255,secondary132};if(typeof module!=='undefined')module.exports=api;else root.WWMotion=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
