@@ -110,14 +110,32 @@
   return {get,stats:()=>({entries:entries.size,bytes:[...entries.values()].reduce((n,e)=>n+(e.size||0),0),pending:[...entries.values()].filter(e=>e.size===null).length})}
  }
  const mobile140=typeof window!=='undefined'&&(window.matchMedia('(pointer:coarse)').matches||Math.min(screen.width,screen.height)<700);
- const buffers=createBufferCache140(async kind=>{
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),25000),limit=40*1024*1024;
-  try{const r=await fetch('/assets/'+sources[kind]+'.vrm',{signal:controller.signal});if(!r.ok)throw Error('VRM HTTP '+r.status);
-   if(Number(r.headers.get('Content-Length'))>limit)throw Error('VRM size');
-   const data=await r.arrayBuffer();if(data.byteLength<20||data.byteLength>limit)throw Error('VRM size');
-   const view=new DataView(data);if(view.getUint32(0,true)!==0x46546c67||view.getUint32(4,true)!==2||view.getUint32(8,true)!==data.byteLength)throw Error('Invalid VRM GLB');return data;
-  }finally{clearTimeout(timer)}
- },(mobile140?24:80)*1024*1024,mobile140?3:6);
+ // Allow slow transfers as long as data keeps arriving, with a bounded overall deadline.
+ async function fetchVRM3551(kind,{fetcher=fetch,headerMs=75000,idleMs=45000,totalMs=180000}={}){
+  if(!Object.hasOwn(sources,kind))throw Error('Unknown VRM source');
+  const controller=new AbortController(),limit=40*1024*1024;let idleTimer,reason='',reader;
+  const abort=why=>{if(!reason){reason=why;controller.abort();}};
+  const arm=ms=>{clearTimeout(idleTimer);idleTimer=setTimeout(()=>abort('Không nhận được dữ liệu VRM'),ms);};
+  const totalTimer=setTimeout(()=>abort('Vượt thời gian tải VRM'),totalMs);
+  try{
+   arm(headerMs);
+   const r=await fetcher('/assets/'+sources[kind]+'.vrm',{signal:controller.signal});
+   if(!r.ok){const e=Error('VRM HTTP '+r.status);e.status=r.status;throw e;}
+   const size=Number(r.headers.get('Content-Length'));if(size>limit)throw Error('VRM size');
+   arm(idleMs);let data;
+   if(r.body?.getReader){
+    reader=r.body.getReader();const parts=[];let count=0;
+    while(true){const part=await reader.read();if(part.done)break;if(!part.value?.byteLength)continue;count+=part.value.byteLength;if(count>limit)throw Error('VRM size');parts.push(part.value);arm(idleMs);}
+    if(size>0&&!r.headers.get('Content-Encoding')&&count!==size)throw Error('VRM incomplete');
+    if(count<20)throw Error('VRM size');const joined=new Uint8Array(count);let offset=0;for(const chunk of parts){joined.set(chunk,offset);offset+=chunk.byteLength;}data=joined.buffer;
+   }else{arm(totalMs);data=await r.arrayBuffer();}
+   if(data.byteLength<20||data.byteLength>limit)throw Error('VRM size');
+   const view=new DataView(data);if(view.getUint32(0,true)!==0x46546c67||view.getUint32(4,true)!==2||view.getUint32(8,true)!==data.byteLength)throw Error('Invalid VRM GLB');
+   return data;
+  }catch(e){if(!controller.signal.aborted)controller.abort();if(reason){const err=Error(sources[kind]+': '+reason);err.code='VRM_TIMEOUT';throw err;}throw e;}
+  finally{clearTimeout(idleTimer);clearTimeout(totalTimer);try{reader?.releaseLock();}catch{}}
+ }
+ const buffers=createBufferCache140(fetchVRM3551,(mobile140?24:80)*1024*1024,mobile140?3:6);
  function modelBuffer(kind){return buffers.get(kind)}
 
  // V33.5: serialize expensive VRM decoding on mobile; local avatar jumps ahead of optional actors.
