@@ -26,5 +26,5 @@ for(const weapon of ['sword','great','dual'])for(const hz of [15,30,60,120]){
  V.recovery3532(s,move,dt,false,0);assert.equal(V.recovery3532(s,null,dt,true,0).weight,0);
 }
 const h=fs.readFileSync('index.html','utf8'),v=fs.readFileSync('assets/vrm-character.js','utf8');
-assert(h.includes("BUILD62='35.3.3-combat-grace'"));assert(v.includes('WWMotion.pivot3532'));assert(v.includes('recoveryPhase.capture'));assert(v.includes('item.node.quaternion.slerp(item.recovery3532,recoveryPhase.weight)'));
+assert(h.includes("BUILD62='35.3.6-blade-expression'"));assert(v.includes('WWMotion.pivot3532'));assert(v.includes('recoveryPhase.capture'));assert(v.includes('item.node.quaternion.slerp(item.recovery3532,recoveryPhase.weight)'));
 console.log('Pivot weight transfer, alternate foot lift, interruption and melee recovery passed');

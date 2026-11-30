@@ -94,7 +94,7 @@
   a.root.scale.setScalar(a.baseScale*heightFactor(p));if(a.experimentalShape3527)applyShape3523(T,a,p.id);
   const roles342={};for(const record of a.colors){finishMaterial342(T,record,p);roles342[record.role]=(roles342[record.role]||0)+1;}a.appearance342={preset:p.id,roles:roles342,base:a.kind,geometry:a.original?'original-skinned-mesh':a.experimentalShape3527?'rest-mesh-silhouette':'authored-vrm-mesh',shape:a.shape3523||null,finish:'authored-shader'};
   if(a.vrm&&!a.original&&typeof WWIdentity!=='undefined'){try{a.vrm.humanoid.resetNormalizedPose?.();a.vrm.humanoid.update();WWIdentity.apply(T,a,p)}catch(e){WWIdentity.clear(a);console.warn('Optional wearable fallback',e)}}
-  a.applied=p.id;a.motionProfile=p.id;a.lastDiagnostic140=undefined;a.rawDiagnostics140=null;a.action132={};a.secondary132={};a.combatFilter308=null;a.flowTransition3526=null;a.ready3531=null;a.recovery3532=null;a.pivot3532=null;a.support3525=null;a.stanceVectors3525=null;a.kinetic341=null;a.idleCombat341=null;if(a.spring316?.active)springMotion316(a,{},false);if(a.fingers163)for(const side of ['left','right'])for(const f of a.fingers163[side]){f.node.quaternion.copy(f.rest);f.curl=0;f.spread=0}a.idleGroundWeight=0;a.idleAnchor1170=null;a.contacts={};a.contactFrame=null;if(typeof WWMotion!=='undefined')a.motion=WWMotion.newState();
+  a.applied=p.id;a.motionProfile=p.id;a.lastDiagnostic140=undefined;a.rawDiagnostics140=null;a.action132={};a.secondary132={};a.combatFilter308=null;a.flowTransition3526=null;a.ready3531=null;a.travel3535=null;a.face3536=null;a.recovery3532=null;a.pivot3532=null;a.support3525=null;a.stanceVectors3525=null;a.kinetic341=null;a.idleCombat341=null;if(a.spring316?.active)springMotion316(a,{},false);if(a.fingers163)for(const side of ['left','right'])for(const f of a.fingers163[side]){f.node.quaternion.copy(f.rest);f.curl=0;f.spread=0}a.idleGroundWeight=0;a.idleAnchor1170=null;a.contacts={};a.contactFrame=null;if(typeof WWMotion!=='undefined')a.motion=WWMotion.newState();
  }
  const remote='https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/beta/';
  let lib;
@@ -251,6 +251,105 @@
  for(const k of [4,9])p[k]=Math.max(-.82,Math.min(.82,p[k]*(weapon==='bow'?1:dir)+(k===4?1:-1)*flourish*active*range*(i===4?1:.55)));
  if(weapon==='dual'&&form===1){for(let k=0;k<5;k++){const tmp=p[k];p[k]=p[k+5];p[k+5]=tmp;}p[1]*=-1;p[6]*=-1;}
  return p;}));}
+ // V35.3.4: individually authored wind-up, impact and follow-through poses.
+ // Each row: weapon, name, three [right pitch,yaw,elbow,left pitch,yaw,elbow] keys,
+ // then [stance addition, knee load, torso twist, lateral weight transfer].
+ const signature3534=Object.freeze({
+ m1:['sword','Lữ hành liên trảm',[[.85,-.65,.94,.40,.28,.52],[1.31,.59,.33,.31,-.36,.54],[.68,.77,.72,.52,-.25,.48]],[.025,.05,.075,.012]],
+ m2:['great','Sơn hà trọng trảm',[[1.65,-.32,1.25,1.28,.16,1.15],[1.45,.28,.42,1.19,-.18,.57],[.52,.45,.79,.48,-.25,.83]],[.045,.09,.035,.006]],
+ m3:['dual','Phong vũ luân kiếm',[[.98,-.85,.88,.65,.76,.59],[1.35,.92,.35,1.10,-.89,.43],[.79,1.03,.62,1.10,-.56,.78]],[.015,.035,.12,.016]],
+ m4:['great','Hỏa vũ bổ kiếm',[[1.78,-.20,1.38,1.50,.12,1.30],[1.58,.13,.28,1.23,-.14,.45],[.85,.36,.54,.74,-.30,.71]],[.045,.075,.055,.008]],
+ m5:['dual','Dạ hành giao kích',[[.61,-.97,1.05,.80,.55,.89],[1.18,.81,.30,1.46,-.73,.24],[.48,.42,.97,.75,-1.05,.75]],[.032,.085,.09,.015]],
+ m6:['sword','Băng nhận xuyên tâm',[[.65,-.31,1.15,.51,.12,.55],[1.48,.15,.19,.35,-.26,.34],[.91,.34,.67,.28,-.18,.48]],[.018,.07,.035,.009]],
+ m7:['bow','Lâm phong định tiễn',[[.91,-.34,1.18,1.15,.31,.22],[1.02,-.48,.98,1.14,.34,.19],[.40,-.24,.49,.98,.25,.30]],[.035,.04,.035,.006]],
+ m8:['great','Thiên quang phán trảm',[[1.43,-.16,1.32,1.34,.14,1.27],[1.60,.19,.35,1.38,-.10,.48],[.93,.22,.80,.90,-.19,.88]],[.055,.10,.025,.004]],
+ m9:['dual','Hắc phong xoáy kiếm',[[1.15,-1.05,.91,.92,.84,.84],[1.39,1.04,.30,1.30,-1.04,.36],[1.02,.90,.63,.73,-.68,.91]],[.05,.055,.14,.017]],
+ m10:['staff','Hải triều dẫn pháp',[[.71,-.64,.91,.62,.35,.77],[1.22,.56,.40,1.01,-.28,.53],[.83,.70,.71,.47,-.51,.60]],[.025,.055,.08,.008]],
+ f1:['sword','Nguyệt hoa bán nguyệt',[[.72,-.52,.86,.68,.37,.53],[1.23,.87,.38,.64,-.48,.45],[1.03,.64,.60,.39,-.32,.57]],[.018,.045,.09,.012]],
+ f2:['staff','Lam ngọc kết ấn',[[1.32,-.20,1.01,.76,.23,.92],[1.49,.25,.37,1.18,-.18,.43],[.86,.34,.75,.80,-.32,.66]],[.015,.035,.04,.006]],
+ f3:['bow','Ánh mai lưu tiễn',[[.87,-.43,1.17,1.05,.38,.30],[.98,-.55,1.02,1.12,.42,.21],[.52,-.48,.57,.86,.33,.41]],[.012,.035,.05,.009]],
+ f4:['staff','Tử vân lôi ấn',[[1.51,-.42,1.19,.52,.40,.72],[1.62,.37,.26,1.22,-.35,.39],[.98,.60,.57,.60,-.45,.57]],[.03,.055,.08,.01]],
+ f5:['sword','Bạch linh hồi vũ',[[.58,-.82,.85,.55,.54,.62],[1.18,.93,.27,.78,-.65,.37],[.92,.94,.64,.51,-.46,.58]],[.008,.025,.11,.013]],
+ f6:['dual','Hồng vũ liên hoa',[[1.24,-.73,1.03,.78,.92,.78],[1.49,.79,.27,1.34,-.85,.29],[.95,1.01,.67,1.08,-.67,.64]],[.035,.05,.11,.015]],
+ f7:['bow','Thanh trúc tĩnh xạ',[[.78,-.28,1.22,1.14,.23,.18],[.92,-.43,1.10,1.18,.29,.16],[.38,-.20,.62,1.02,.20,.25]],[.025,.065,.025,.005]],
+ f8:['staff','Băng tâm tụ linh',[[.94,-.25,1.15,1.07,.18,.88],[1.38,.19,.40,1.20,-.16,.49],[.66,.29,.89,.74,-.26,.77]],[.04,.075,.035,.005]],
+ f9:['dual','Dạ nguyệt nghịch kiếm',[[.83,-.95,.80,1.12,.68,1.08],[1.45,.83,.22,1.19,-1.02,.38],[.70,.78,.87,.94,-.89,.69]],[.026,.06,.12,.014]],
+ f10:['bow','Kim vũ xuyên tiễn',[[1.03,-.38,1.29,1.22,.35,.27],[1.09,-.50,.96,1.23,.38,.23],[.63,-.32,.47,1.01,.31,.32]],[.03,.05,.045,.007]]
+ });
+ const signatureClips3534={};
+ // Build once. Keep original start/end poses and the weapon-specific hold/aim constraints.
+ for(const [id,[weapon,name,keys]] of Object.entries(signature3534)){
+  signatureClips3534[id]=clips321[weapon].map((clip,form)=>clip.map((frame,i)=>{
+   if(i===0||i===5)return frame.slice();
+   const target=keys[i===1||i===2?0:i===3?1:2],p=frame.slice(),channels=[0,1,3,5,6,8],mix=i===1?.32:.53;
+   // Reverse forms mirror yaw for melee/staff; preserve the right-hand bow draw.
+   const dir=(form===1||form===3)&&weapon!=='bow'?-1:1;
+   for(let j=0;j<channels.length;j++){const k=channels[j],v=target[j]*(j===1||j===4?dir:1);p[k]+=mix*(v-p[k]);}
+   return p;
+  }));
+  // Spread the lateral swing across anticipation keys instead of concentrating it immediately before impact.
+  if(weapon!=='bow')for(const clip of signatureClips3534[id])for(const k of [1,6])clip[2][k]+=(clip[3][k]-clip[2][k])*.32;
+ }
+ function signaturePose3534(id,weapon,form,progress,impact,out=[]){
+  const row=signature3534[id];if(!row||row[0]!==weapon)return weaponKeyframe321(weapon,form,progress,impact,out);
+  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),p=clamp(Number.isFinite(progress)?progress:0,0,1),h=clamp(Number.isFinite(impact)?impact:.45,.18,.82),t=p<=h?p/h:1+(p-h)/(1-h),clip=signatureClips3534[id][clamp(form|0,0,4)];
+  let k=0;while(k<4&&t>times321[k+1])k++;const u=clamp((t-times321[k])/(times321[k+1]-times321[k]),0,1);
+  for(let n=0;n<10;n++)out[n]=u===0?clip[k][n]:u===1?clip[k+1][n]:smoothKey339(clip,k,n,u);return out;
+ }
+ // V35.3.5: grounded weapon carry, sprint and jump poses. Keys use the same
+ // normalized arm channels as combat clips; no world-space displacement.
+ const carryStyles3535=Object.freeze({
+ sword:[[.14,.08,1.32,.36,.08,.10,0,1.38,.25,0],[.25,.10,1.26,.51,.13,.18,-.08,1.34,.32,0],[.42,-.12,1.20,.72,.15,.30,.08,1.24,.64,-.08],[.48,.12,1.16,.64,.08,.34,-.08,1.25,.45,0]],
+ great:[[.20,.05,1.14,.75,.04,.29,-.08,1.10,.77,-.04],[.29,.08,1.12,.84,.08,.38,-.11,1.05,.86,-.06],[.48,.08,1.07,.96,.08,.55,-.10,1.04,.98,-.08],[.55,.10,1.03,.88,.07,.60,-.12,1.02,.90,-.07]],
+ dual:[[.20,.14,1.30,.45,.12,.20,-.14,1.30,.45,-.12],[.30,.17,1.23,.57,.16,.31,-.17,1.23,.55,-.16],[.44,.24,1.15,.70,.19,.43,-.23,1.15,.72,-.19],[.48,.20,1.11,.62,.15,.47,-.20,1.11,.64,-.15]],
+ bow:[[.10,0,1.38,.25,0,.32,.11,1.18,.45,.04],[.14,0,1.36,.34,0,.40,.14,1.13,.53,.05],[.30,-.08,1.26,.61,0,.55,.18,1.07,.64,.06],[.35,-.10,1.23,.55,0,.60,.15,1.05,.56,.05]],
+ staff:[[.22,.06,1.28,.48,.08,.10,0,1.38,.25,0],[.34,.10,1.23,.60,.10,.18,-.05,1.35,.36,0],[.50,.15,1.17,.77,.12,.31,-.08,1.25,.62,-.05],[.55,.13,1.15,.70,.10,.34,-.08,1.22,.47,-.04]]
+ });
+ function travelCarry3535(st,id,weapon,dt,gait,air,amount,enabled,combat,out={}){
+  const rows=carryStyles3535[weapon],h=Math.max(0,Math.min(.1,Number.isFinite(dt)?dt:0)),g=Math.max(0,Math.min(1,Number(gait)||0)),lift=Math.max(0,Math.min(1,Number(air)||0));
+  const valid=!!rows&&enabled&&!combat,goal=valid?ease3526((Math.max(0,Math.min(1,Number(amount)||0))-.55)/.43):0;
+  if(!valid||st.weapon!==weapon||!Number.isFinite(st.weight)){st.weight=0;st.weapon=weapon;st.gait=g;st.air=lift;}
+  st.weight+=(goal-st.weight)*(1-Math.exp(-h/(goal>st.weight?.10:.14)));st.gait+=(g-st.gait)*(1-Math.exp(-h/.11));st.air+=(lift-st.air)*(1-Math.exp(-h/.07));
+  out.weight=st.weight;out.pose??=[];
+  if(!rows){out.weight=0;return out;}
+  const u=ease3526(st.gait/.60),r=ease3526((st.gait-.60)/.40),f=ease3526(st.air),row=signature3534[id],own=row?.[0]===weapon?row:null;
+  for(let k=0;k<10;k++){let p=rows[0][k]+(rows[1][k]-rows[0][k])*u;p+=(rows[2][k]-p)*r;p+=(rows[3][k]-p)*f;out.pose[k]=p;}
+  if(own){const key=own[2][0],gain=.10*(1-.45*r)*(1-.65*f);for(const [j,k] of [[0,0],[1,1],[2,3],[3,5],[4,6],[5,8]]){if((weapon==='bow'&&k<5)||((weapon==='sword'||weapon==='staff')&&k>=5))continue;out.pose[k]+=(key[j]-out.pose[k])*gain;}}
+  // One free hand stays on the native locomotion solver.
+  out.right=weapon==='bow'?0:out.weight;out.left=['great','dual','bow'].includes(weapon)?out.weight:0;
+  return out;
+ }
+ // Weapon-specific defensive body language, only visual; guard timing is unchanged.
+ function defense3535(id,combat,out={}){
+  const w=combat?.weapon,row=signature3534[id],p=Math.max(0,Math.min(1,Number(combat?.progress)||0)),guard=combat?.kind==='guard',dodge=combat?.kind==='dodge';
+  const env=guard||dodge?ease3526(p/.15)*ease3526((1-p)/.18):0,heavy=w==='great',dual=w==='dual',ranged=w==='bow'||w==='staff',dir=Math.max(-1,Math.min(1,Number(combat?.dodgeSide328)||0)),style=row?.[0]===w?row[3][1]:.05;
+  out.weight=env;out.chest=env*(guard?(heavy?.055:ranged?-.035:.025):-.025);out.shoulder=env*(heavy?.07:dual?.045:.025);out.wrist=env*(dual?.10:heavy?.035:ranged?.02:.055);out.head=env*(dodge?dir*.09:0);out.knee=env*(style+.025);return out;
+ }
+ // V35.3.6: time-based facial effort; only use available standard VRM expressions.
+ function combatFace3536(st,id,combat,dt,blocked,out={}){
+  const h=Math.max(0,Math.min(.1,Number.isFinite(dt)?dt:0)),p=Math.max(0,Math.min(1,Number(combat?.progress)||0)),hit=Math.max(.18,Math.min(.82,Number(combat?.impact)||.45)),row=signature3534[id],kind=combat?.kind;
+  const active=!!combat&&!blocked,attack=active&&['strike','spin','ultimate','fire','ice','storm'].includes(kind),guard=active&&kind==='guard',hurt=active&&['hurt','stagger'].includes(kind);
+  const env=attack?ease3526(p/.12)*ease3526((1-p)/.20):0,peak=env*Math.exp(-Math.pow((p-hit)/.19,2)),effort=row?row[3][1]*1.5:.075;
+  const angry=attack?env*(.14+effort)+peak*.22:guard?Math.sin(Math.PI*p)*.18:0;
+  const surprised=hurt?Math.sin(Math.PI*p)*.32:0,relax=active?1-(attack?.65*env:guard?.32*Math.sin(Math.PI*p):.15):1;
+  for(const [key,goal,tau] of [['angry',angry,.065],['surprised',surprised,.075],['relax',relax,.13]]){const old=Number.isFinite(st[key])?st[key]:key==='relax'?1:0;st[key]=old+(goal-old)*(1-Math.exp(-h/tau));out[key]=Math.max(0,Math.min(1,st[key]));}
+  return out;
+ }
+ function signatureReady3534(id,weapon,b){
+  const row=signature3534[id];if(!row||row[0]!==weapon)return b;
+  const w=Math.max(0,Math.min(1,b.weight||0)),heavy=weapon==='great',bow=weapon==='bow',dual=weapon==='dual';
+  b.width=Math.min(.44,.19+row[3][0]+(heavy?.065:bow?.035:dual?.025:0));
+  const lead=bow?-.14:heavy?.13:dual?.08:.10;
+  b.leftHip=-.12+lead;b.rightHip=-.12-lead;
+  b.leftKnee=.18+row[3][1]*.8;b.rightKnee=.18+row[3][1]*.5;
+  b.leftFoot=-b.leftKnee*.57;b.rightFoot=-b.rightKnee*.57;b.hipYaw=lead*.42;b.chestYaw=-lead*.25;b.drop=-.025-row[3][1]*.1*w;return b;
+ }
+ function signatureBody3534(id,combat,b){
+  const row=signature3534[id];if(!row||row[0]!==combat?.weapon||!['strike','spin'].includes(combat.kind)||combat.airborne||combat.air323)return b;
+  const [width,knee,twist,shift]=row[3],p=Math.max(0,Math.min(1,Number(combat.progress)||0)),env=ease3526(p/.12)*ease3526((1-p)/.18),dir=(combat.combo|0)%2?-1:1,load=env*(.45+.55*(b.load||0)),cut=env*(b.cut||0);
+  b.width=Math.min(.44,b.width+width*env);b.leftKnee=Math.min(1.18,b.leftKnee+knee*load*(dir>0?1:.5));b.rightKnee=Math.min(1.18,b.rightKnee+knee*load*(dir<0?1:.5));
+  b.leftFoot=-b.leftKnee*.57;b.rightFoot=-b.rightKnee*.57;b.chestYaw+=dir*twist*cut;b.hipYaw+=dir*twist*.35*cut;b.shift+=dir*shift*cut;return b;
+ }
  // V33.9: monotonic cubic interpolation preserves impact keys without stopping at every intermediate key.
  function smoothKey339(clip,k,n,u){
   const t0=times321[k],t1=times321[k+1],h=t1-t0,a=clip[k][n],b=clip[k+1][n],d=(b-a)/h;
@@ -511,11 +610,13 @@
   const names308=['hips','spine','chest','upperChest','neck','head','leftShoulder','rightShoulder','leftUpperArm','rightUpperArm','leftLowerArm','rightLowerArm','leftHand','rightHand','leftUpperLeg','rightUpperLeg','leftLowerLeg','rightLowerLeg','leftFoot','rightFoot'];
   const filter308=a.combatFilter308??={bones:names308.map(name=>{const node=vrm.humanoid.getNormalizedBoneNode(name);return {node,leg:/Leg|Foot/.test(name),q:node?node.quaternion.clone():new a.T.Quaternion()}}),weight:0};
   const armed308=!!j.weapon307&&(j.draw3523?.amount??1)>.65&&!socialBlocked256&&['idle','walk','run'].includes(mode);
-  if(armed308&&!combat){const bow=j.weapon307==='bow',dual=j.weapon307==='dual',great=j.weapon307==='great',hold=.30+.20*(1-Math.min(1,a.weight));overlay('rightLowerArm',-sign*.24,0,0,bow?0:hold);overlay('rightUpperArm',sign*.06,0,right*1.43,bow?0:hold);if(bow||dual||great){overlay('leftLowerArm',-sign*(great?.48:.28),0,0,hold);overlay('leftUpperArm',sign*.04,0,left*1.42,hold)}}
+  const travel=travelCarry3535(a.travel3535??={},a.motionProfile,j.weapon307,dt,a.weight,a.motion.jump,j.draw3523?.amount??1,detail===0&&['idle','walk','run'].includes(mode)&&!['drawing','stowing'].includes(j.draw3523?.phase),combat,a.travelOut3535??={});
+  if(detail>0&&armed308&&!combat){const bow=j.weapon307==='bow',dual=j.weapon307==='dual',great=j.weapon307==='great',hold=.30+.20*(1-Math.min(1,a.weight));overlay('rightLowerArm',-sign*.24,0,0,bow?0:hold);overlay('rightUpperArm',sign*.06,0,right*1.43,bow?0:hold);if(bow||dual||great){overlay('leftLowerArm',-sign*(great?.48:.28),0,0,hold);overlay('leftUpperArm',sign*.04,0,left*1.42,hold)}}
+  if(travel.weight>.001){const k=travel.pose;overlay('rightUpperArm',-sign*k[0],k[1],right*k[2],travel.right*.76);overlay('rightLowerArm',-sign*k[3],0,0,travel.right*.82);overlay('rightHand',0,0,k[4],travel.right*.65);overlay('leftUpperArm',-sign*k[5],k[6],left*k[7],travel.left*.76);overlay('leftLowerArm',-sign*k[8],0,0,travel.left*.82);overlay('leftHand',0,0,k[9],travel.left*.65);}
   if(combat&&!socialBlocked256){
    const p=Math.max(0,Math.min(1,combat.progress)),smooth=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)},impact=Math.max(.18,Math.min(.82,combat.impact??.45)),w=smooth(p/.13)*smooth((1-p)/.24),sweep=p<impact?smooth((p-impact*.40)/(impact*.60)):1-smooth((p-impact)/(1-impact)),wind=Math.sin(Math.PI*Math.min(1,p/impact)),cast=combat.kind==='fire'||combat.kind==='ice'||combat.kind==='storm';
    if(['hurt','stagger','down','recover'].includes(combat.kind)){const side=combat.side329||1,fall=combat.kind==='down'?smooth(p):combat.kind==='recover'?1-smooth(p):0,flinch=['hurt','stagger'].includes(combat.kind)?Math.sin(Math.PI*p)*(combat.kind==='stagger'?1:.55):0,amount=Math.max(fall,flinch);overlay('rightUpperArm',-sign*(.16+amount*.64),side*.20*flinch,right*(1.35-amount*.50),amount);overlay('leftUpperArm',-sign*(.22+amount*.72),side*.20*flinch,left*(1.35-amount*.55),amount);overlay('rightLowerArm',-sign*(.28+amount*.62),0,0,amount);overlay('leftLowerArm',-sign*(.28+amount*.84),0,0,amount);overlay('head',sign*.20*amount,-side*.12*amount,side*.12*amount,amount);}else if(combat.kind==='strike'||combat.kind==='spin'){
-    const form=combat.kind==='spin'?4:combat.combo|0,weapon=combat.weapon||'sword',k=weaponKeyframe321(weapon,form,p,impact,a.keyPose321??=[]),weight=comboEnvelope353(weapon,p,combat.chain334,combat.queued334);
+    const form=combat.kind==='spin'?4:combat.combo|0,weapon=combat.weapon||'sword',k=signaturePose3534(a.motionProfile,weapon,form,p,impact,a.keyPose321??=[]),weight=comboEnvelope353(weapon,p,combat.chain334,combat.queued334);
     overlay('rightUpperArm',-sign*k[0],k[1],right*k[2],weight);overlay('rightLowerArm',-sign*k[3],0,0,weight);overlay('rightHand',0,0,k[4],weight);
     overlay('leftUpperArm',-sign*k[5],k[6],left*k[7],weight);overlay('leftLowerArm',-sign*k[8],0,0,weight);overlay('leftHand',0,0,k[9],weight);
     const turn=(form%2?-1:1)*(.16*wind+.28*sweep);overlay('spine',sign*(.07*wind+.10*sweep),turn,turn*.15,weight*.65);overlay('chest',sign*.08*sweep,turn*.60,0,weight*.65);
@@ -551,7 +652,7 @@
    }
   }
   // V31.9: full-body choreography with asymmetric stance and continuous follow-through.
-  const ready320=relaxedReady3531(a.ready3531??={},dt,armed308,a.weight,j.ready320,socialBlocked256||!['idle','walk','run'].includes(mode)),body320=combatBody320(!socialBlocked256?combat:null,ready320,a.body320??={}),bw320=body320.weight;
+  const ready320=relaxedReady3531(a.ready3531??={},dt,armed308,a.weight,j.ready320,socialBlocked256||!['idle','walk','run'].includes(mode)),body320=combatBody320(!socialBlocked256?combat:null,ready320,a.body320??={}),bw320=body320.weight;if(!combat&&ready320>0&&!socialBlocked256)signatureReady3534(a.motionProfile,j.weapon307,body320);if(!socialBlocked256)signatureBody3534(a.motionProfile,combat,body320);
   if(bw320>.001){
    const b=body320,w=bw320,dir=(combat?.combo|0)%2?-1:1,step=actionFootwork320(combat,combat?.progress,a.motionProfile,a.dance320??={});
    if(hips){hips.position.y+=b.drop*w;hips.position.x+=b.shift*w;}
@@ -587,6 +688,7 @@
   // Small anticipatory head/shoulder lead and follow-through before quaternion filtering.
   const gesture=gesture3533(!socialBlocked256?combat:null,a.gesture3533??={});
   if(!socialBlocked256&&detail===0&&combat){const add=(name,x,y,z)=>{const n=vrm.humanoid.getNormalizedBoneNode(name);if(n){n.rotation.x+=x;n.rotation.y+=y;n.rotation.z+=z;}};add('neck',0,gesture.head*.45,0);add('head',0,gesture.head*.55,0);add('chest',0,gesture.chest,0);add('rightShoulder',-sign*gesture.shoulder,0,right*gesture.shoulder*.18);add('rightHand',0,gesture.wrist*.25,gesture.wrist);if(combat.weapon==='dual')add('leftHand',0,-gesture.wrist*.25,-gesture.wrist);if(gesture.guard>0&&!combat.airborne){const w=gesture.guard;if(hips)hips.position.y-=.012*w;add('spine',-sign*.045*w,0,0);add('leftLowerLeg',sign*.055*w,0,0);add('rightLowerLeg',sign*.085*w,0,0);}}
+  if(!socialBlocked256&&detail===0&&combat&&!combat.roll334&&!combat.airborne){const d=defense3535(a.motionProfile,combat,a.defense3535??={});if(d.weight>.001){const add=(name,x,y,z)=>{const n=vrm.humanoid.getNormalizedBoneNode(name);if(n){n.rotation.x+=x;n.rotation.y+=y;n.rotation.z+=z;}};add('chest',sign*d.chest,0,0);add('head',0,d.head,0);add('rightShoulder',-sign*d.shoulder,0,0);add('rightHand',0,0,d.wrist);if(combat.weapon==='dual')add('leftHand',0,0,-d.wrist);add('leftLowerLeg',sign*d.knee*.65,0,0);add('rightLowerLeg',sign*d.knee*.85,0,0);}}
   // Damp bone rotations on entry, release and recovery, rather than snapping to each procedural pose.
   if(!socialBlocked256&&['drawing','stowing'].includes(j.draw3523?.phase)){const t=j.draw3523.amount,weight=carryPath3531(t,1,j.weapon307,a.drawPose3531??={}).reach*.82;overlay('rightUpperArm',-sign*(.30+.55*t),-.35*(1-t),right*(1.20-.42*t),weight);overlay('rightLowerArm',-sign*(.70+.25*t),0,0,weight);if(j.weapon307==='dual'){overlay('leftUpperArm',-sign*(.30+.55*t),.35*(1-t),left*(1.20-.42*t),weight);overlay('leftLowerArm',-sign*(.70+.25*t),0,0,weight)}}
   const support3525=typeof WWFootIK.supportPhase3525==='function'?WWFootIK.supportPhase3525(combat,ready320,a.support3525??={}):null;
@@ -603,13 +705,13 @@
   a.secondary132??={};const secondary=j.physics316&&typeof WWMotion.secondary337==='function'?WWMotion.secondary337(a.secondary132,dt,{gait:a.weight,speed:j.speed,turn:j.turn,wind:j.wind,vertical:j.velocity,combat:socialBlocked256?null:combat,reduce:j.reduce316}):j.physics316&&typeof WWMotion.secondary316==='function'?WWMotion.secondary316(a.secondary132,dt,{gait:a.weight,speed:j.speed,turn:j.turn,wind:j.wind,vertical:j.velocity,combat,reduce:j.reduce316}):WWMotion.secondary132(a.secondary132,dt,a.weight,a.motion.turn,j.wind);
   a.physicsTier317=Math.max(detail>0?2:0,j.physicsTier317??0);if(typeof WWIdentity!=='undefined'&&!a.identityFailed317){try{WWIdentity.animate(a,t,a.weight,secondary)}catch(e){a.identityFailed317=true;console.warn('Optional cloth motion disabled',e)}}
   const em=vrm.expressionManager,seed255=a.expressionSeed255??=Array.from(a.motionProfile||'m1').reduce((n,c)=>n+c.charCodeAt(0),0)%13,face=WWMotion.expression132(a.action132,mode,dt,t,seed255);
-  if(combat&&!socialBlocked256){face.angry=Math.max(face.angry||0,.32*Math.sin(Math.PI*Math.max(0,Math.min(1,combat.progress))));face.relaxed=(face.relaxed||0)*.4}if(em){for(const k of ['happy','angry','surprised','blink','relaxed'])if(em.getExpression(k))em.setValue(k,face[k]||0)}
+  const effort=combatFace3536(a.face3536??={},a.motionProfile,combat,dt,socialBlocked256,a.faceOut3536??={});if(!socialBlocked256){face.angry=Math.max(face.angry||0,effort.angry);face.surprised=Math.max(face.surprised||0,effort.surprised);face.relaxed=(face.relaxed||0)*effort.relax;}if(em){for(const k of ['happy','angry','surprised','blink','relaxed'])if(em.getExpression(k))em.setValue(k,face[k]||0)}
   const fingers=animateFingers163(a,dt,mode,a.weight,a.motion.jump,t,j.mountHorse?Math.max(Math.abs(j.mountTurn||0),j.mountBrake||0):j.turn,mode==='ride'||(j.draw3523?.phase==='sheathed'&&!combat)?null:j.weapon307,combat,j.draw3523);const airborne=!!(WWMotion.phaseOf(j)||a.motion.jump>.12),offGround=['down','recover'].includes(combat?.kind)||!!combat?.roll334||(j.height||0)>.006||(j.velocity||0)>.01||(j.hop320||0)>.012;
   if(detail===0&&ground&&bw320<.05&&!(mode==='idle'&&gait<.15)){vrm.humanoid.update();a.footIK=WWFootIK.apply(a.T,a,ground,dt,gait,airborne,mode)}else{WWFootIK.reset(a);a.footIK=null}
   let springCount316=0;if(!a.springFailed317){try{springCount316=springMotion316(a,secondary,!!j.physics316&&detail===0&&!j.reduce316&&a.physicsTier317<2);}catch(e){a.springFailed317=true;try{springMotion316(a,secondary,false)}catch{}console.warn('Optional spring bias disabled',e)}}
   if(detail===0){for(let remain=dt;remain>0;){let d=Math.min(.033,remain);vrm.update(d);remain-=d}}else{vrm.humanoid.update();vrm.expressionManager?.update();}
   if(detail<=1&&!['down','recover'].includes(combat?.kind)&&!combat?.roll334){const contact=bw320>.05&&!offGround&&ground&&typeof WWFootIK.groundCombat320==='function'?WWFootIK.groundCombat320(a.T,a,ground,bw320,combat):WWFootIK.groundIdle(a.T,a,ground,dt,gait,offGround,mode);if(contact)a.footIK=contact;}
-  a.motionState=a.motion.state;a.poseCheck={motionVersion:'35.3.3',flow3526:{transition:transition.weight,phase:a.flow3526||null},stance3525,support3525:support3525?{...support3525}:null,appearance342:a.appearance342||null,kinetic341:detail===0?{...a.kinetic341}:null,combatBody320:{...body320},face255:{...face},lookYaw255:look,brake250:a.motion.brake250||0,turnBody250:a.motion.turnBody250||0,drive250:a.motion.drive250||0,fingers163:fingers,actionWeights:{...weights},secondary:{...secondary},springCount316,wearables337:{tier:a.physicsTier317,springBias:!!a.spring316?.active,roles:a.spring316?.counts||null,clothPanels:a.identityMotion?.length||0},targetHeight:1.68*heightFactor(preset(a.motionProfile)),original:!!a.original,measuredSpeed:a.motion.speed,turn:a.motion.turn,identity:a.identityType||null,fallbackBase:a.fallbackBase||null,cycle:a.motion.cycle,walkWeight:a.motion.walk,runWeight:a.motion.run,profile:a.motionProfile,legSign:sign,hip:[v.hipL,v.hipR],knee:['left','right'].map(side=>(vrm.humanoid.getNormalizedBoneNode(side+'LowerLeg')?.rotation.x||0)*sign),ankle:[v.ankleL,v.ankleR],jumpWeight:a.motion.jump};
+  a.motionState=a.motion.state;a.poseCheck={motionVersion:'35.3.6',flow3526:{transition:transition.weight,phase:a.flow3526||null},stance3525,support3525:support3525?{...support3525}:null,appearance342:a.appearance342||null,kinetic341:detail===0?{...a.kinetic341}:null,combatBody320:{...body320},face255:{...face},lookYaw255:look,brake250:a.motion.brake250||0,turnBody250:a.motion.turnBody250||0,drive250:a.motion.drive250||0,fingers163:fingers,actionWeights:{...weights},secondary:{...secondary},springCount316,wearables337:{tier:a.physicsTier317,springBias:!!a.spring316?.active,roles:a.spring316?.counts||null,clothPanels:a.identityMotion?.length||0},targetHeight:1.68*heightFactor(preset(a.motionProfile)),original:!!a.original,measuredSpeed:a.motion.speed,turn:a.motion.turn,identity:a.identityType||null,fallbackBase:a.fallbackBase||null,cycle:a.motion.cycle,walkWeight:a.motion.walk,runWeight:a.motion.run,profile:a.motionProfile,legSign:sign,hip:[v.hipL,v.hipR],knee:['left','right'].map(side=>(vrm.humanoid.getNormalizedBoneNode(side+'LowerLeg')?.rotation.x||0)*sign),ankle:[v.ankleL,v.ankleR],jumpWeight:a.motion.jump};
   const measureInterval3529=a.measureInterval3529??a.diagnosticInterval140??0,measure140=!measureInterval3529||!Number.isFinite(a.lastDiagnostic140)||t-a.lastDiagnostic140>=measureInterval3529||a.lastMode140!==a.motion.state;const previousRaw140=a.rawDiagnostics140;if(previousRaw140){a.poseCheck.rawArm=previousRaw140.arm;a.poseCheck.rawLeg=previousRaw140.leg}
   if(detail===0&&measure140&&['idle','walk','run'].includes(mode)){a.lastDiagnostic140=t;a.lastMode140=a.motion.state;
    a.root.updateWorldMatrix(true,true);
@@ -623,5 +725,5 @@
   if(measure140&&mode==='idle'&&a.weight<.05&&!WWMotion.phaseOf(j)){vrm.scene.updateMatrixWorld(true);const h=vrm.humanoid.getRawBoneNode('head'),l=vrm.humanoid.getRawBoneNode('leftHand'),r=vrm.humanoid.getRawBoneNode('rightHand'),ls=vrm.humanoid.getRawBoneNode('leftUpperArm'),rs=vrm.humanoid.getRawBoneNode('rightUpperArm');if(h&&l&&r&&ls&&rs){const hy=h.matrixWorld.elements[13];a.handsBelowHead=l.matrixWorld.elements[13]<hy&&r.matrixWorld.elements[13]<hy;a.handsDown=l.matrixWorld.elements[13]<ls.matrixWorld.elements[13]&&r.matrixWorld.elements[13]<rs.matrixWorld.elements[13]}}
  }
  function release(a){if(!a||a.released335)return;a.released335=true;try{if(a.spring316?.active)springMotion316(a,{},false)}catch{}try{if(typeof WWIdentity!=='undefined')WWIdentity.clear(a)}finally{a.root.removeFromParent();try{a.dispose?.()}finally{a.contacts={};a.combatFilter308=null;a.dispose=null;}}}
- const api={gesture3533,gripContact3533,recovery3532,carryPath3531,carryMotion3531,relaxedReady3531,fallbackSources3527,flow3526,transition3526,sheathPath3526,modelKey3524,bodyShapes3523,shapePoint3523,stanceSpread3523,carry3523,readyWeight359,comboEnvelope353,idleStance352,appearance342,materialRole342,materialPolicy342,snapshotMaterial342,finishMaterial342,expression341,kineticFrame341,idleCombat341,smoothKey339,blendRate339,ultimate338,ultimateFrame338,ultimatePath338,createLoadQueue335,loadQueueStats335:()=>({...loadQueue335.stats(),player:playerQueue3527.stats()}),dodgePose334,weaponKeyframe321,clips321,actionFootwork320,boundedFootwork320,danceProfiles320,combatBody320,combatGrip312,fingerTargets163,fingerResponse251,setupFingers163,animateFingers163,load,animate,sources,roster,preset,applyPreset,release,heightFactor,createBufferCache140,bufferStats140:()=>buffers.stats()};if(typeof module!=='undefined')module.exports=api;else window.WWVRM=api;
+ const api={combatFace3536,defense3535,travelCarry3535,carryStyles3535,signatureReady3534,signature3534,signaturePose3534,signatureBody3534,gesture3533,gripContact3533,recovery3532,carryPath3531,carryMotion3531,relaxedReady3531,fallbackSources3527,flow3526,transition3526,sheathPath3526,modelKey3524,bodyShapes3523,shapePoint3523,stanceSpread3523,carry3523,readyWeight359,comboEnvelope353,idleStance352,appearance342,materialRole342,materialPolicy342,snapshotMaterial342,finishMaterial342,expression341,kineticFrame341,idleCombat341,smoothKey339,blendRate339,ultimate338,ultimateFrame338,ultimatePath338,createLoadQueue335,loadQueueStats335:()=>({...loadQueue335.stats(),player:playerQueue3527.stats()}),dodgePose334,weaponKeyframe321,clips321,actionFootwork320,boundedFootwork320,danceProfiles320,combatBody320,combatGrip312,fingerTargets163,fingerResponse251,setupFingers163,animateFingers163,load,animate,sources,roster,preset,applyPreset,release,heightFactor,createBufferCache140,bufferStats140:()=>buffers.stats()};if(typeof module!=='undefined')module.exports=api;else window.WWVRM=api;
 })();
