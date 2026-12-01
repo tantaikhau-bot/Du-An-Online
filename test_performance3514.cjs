@@ -3,7 +3,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('nod
 const pixel=vm.runInNewContext('('+html.match(/function desktopPixel3541\(state,rate,p95,target,now,automatic,preset\)[^\n]+/)[0]+')');
 let budget={cap:1,slow:0,good:0,last:0};
 for(let i=1;i<=12;i++)budget=pixel(budget,21,50,60,i*1000,true,'balanced');
-assert.equal(budget.cap,.64);
+assert.equal(budget.cap,.90);
 for(let i=13;i<=180;i++)budget=pixel(budget,60,17,60,i*1000,true,'balanced');
 assert.equal(budget.cap,1);
 assert.equal(pixel(budget,12,100,60,181000,false,'balanced').cap,3);

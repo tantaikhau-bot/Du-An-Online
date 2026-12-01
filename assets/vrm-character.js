@@ -122,7 +122,7 @@
  }
  const mobile140=typeof window!=='undefined'&&(window.matchMedia('(pointer:coarse)').matches||Math.min(screen.width,screen.height)<700);
  // Allow slow transfers as long as data keeps arriving, with a bounded overall deadline.
- async function fetchVRM3551(kind,{fetcher=fetch,headerMs=75000,idleMs=45000,totalMs=180000}={}){
+ async function fetchVRM3551(kind,{fetcher=fetch,headerMs=75000,idleMs=45000,totalMs=180000,url=null,cache='default'}={}){
   if(!Object.hasOwn(sources,kind))throw Error('Unknown VRM source');
   const controller=new AbortController(),limit=40*1024*1024;let idleTimer,reason='',reader;
   const abort=why=>{if(!reason){reason=why;controller.abort();}};
@@ -130,7 +130,7 @@
   const totalTimer=setTimeout(()=>abort('Vượt thời gian tải VRM'),totalMs);
   try{
    arm(headerMs);
-   const r=await fetcher(assetBase358+sources[kind]+'.vrm',{signal:controller.signal});
+   const r=await fetcher(url||assetBase358+sources[kind]+'.vrm',{signal:controller.signal,cache});
    if(!r.ok){const e=Error('VRM HTTP '+r.status);e.status=r.status;throw e;}
    const size=Number(r.headers.get('Content-Length'));if(size>limit)throw Error('VRM size');
    arm(idleMs);let data;
@@ -146,7 +146,10 @@
   }catch(e){if(!controller.signal.aborted)controller.abort();if(reason){const err=Error(sources[kind]+': '+reason);err.code='VRM_TIMEOUT';throw err;}throw e;}
   finally{clearTimeout(idleTimer);clearTimeout(totalTimer);try{reader?.releaseLock();}catch{}}
  }
- const buffers=createBufferCache140(fetchVRM3551,(mobile140?24:80)*1024*1024,mobile140?3:6);
+ const avatarDelivery382=new Map();
+ function avatarURLs382(kind,base=assetBase358){if(!Object.hasOwn(sources,kind))throw Error('Unknown VRM source');const name=sources[kind]+'.vrm?v=3820';const urls=[base+name];if(base.startsWith('https://wish-world.onrender.com/'))urls.push('https://tantaikhau-bot.github.io/Du-An-Online/assets/'+name);else if(base.startsWith('https://tantaikhau-bot.github.io/'))urls.push('https://wish-world.onrender.com/assets/'+name);return [...new Set(urls)];}
+ async function fetchAvatar382(kind,{urls=avatarURLs382(kind),fetcher=fetch}={}){let last;for(let i=0;i<urls.length;i++){const url=urls[i];try{avatarDelivery382.set(kind,{status:'loading',source:url,attempt:i+1});const data=await fetchVRM3551(kind,{fetcher,url,cache:i?'reload':'default'});avatarDelivery382.set(kind,{status:'ready',source:url,attempt:i+1,bytes:data.byteLength});return data;}catch(e){last=e;avatarDelivery382.set(kind,{status:'failed',source:url,attempt:i+1,error:String(e?.message||e).slice(0,160)});}}throw last||Error('No avatar asset source');}
+ const buffers=createBufferCache140(fetchAvatar382,(mobile140?24:80)*1024*1024,mobile140?3:6);
  function modelBuffer(kind){return buffers.get(kind)}
 
  // V33.5: serialize expensive VRM decoding on mobile; local avatar jumps ahead of optional actors.
@@ -776,5 +779,5 @@
   if(measure140&&mode==='idle'&&a.weight<.05&&!WWMotion.phaseOf(j)){vrm.scene.updateMatrixWorld(true);const h=vrm.humanoid.getRawBoneNode('head'),l=vrm.humanoid.getRawBoneNode('leftHand'),r=vrm.humanoid.getRawBoneNode('rightHand'),ls=vrm.humanoid.getRawBoneNode('leftUpperArm'),rs=vrm.humanoid.getRawBoneNode('rightUpperArm');if(h&&l&&r&&ls&&rs){const hy=h.matrixWorld.elements[13];a.handsBelowHead=l.matrixWorld.elements[13]<hy&&r.matrixWorld.elements[13]<hy;a.handsDown=l.matrixWorld.elements[13]<ls.matrixWorld.elements[13]&&r.matrixWorld.elements[13]<rs.matrixWorld.elements[13]}}
  }
  function release(a){if(!a||a.released335)return;a.released335=true;try{if(a.spring316?.active)springMotion316(a,{},false)}catch{}try{if(typeof WWIdentity!=='undefined')WWIdentity.clear(a)}finally{a.root.removeFromParent();try{a.dispose?.()}finally{a.contacts={};a.combatFilter308=null;a.dispose=null;}}}
- const api={groundedFluid364,fluidTransition364,fluidBody364,poseSnapshotDue362,fetchVRM3551,textureSize358,optimizeAmbientTextures358,ambientFingerStep356,combatFace3536,defense3535,travelCarry3535,carryStyles3535,signatureReady3534,signature3534,signaturePose3534,signatureBody3534,gesture3533,gripContact3533,recovery3532,carryPath3531,carryMotion3531,relaxedReady3531,fallbackSources3527,flow3526,transition3526,sheathPath3526,modelKey3524,bodyShapes3523,shapePoint3523,stanceSpread3523,carry3523,readyWeight359,comboEnvelope353,idleStance352,appearance342,materialRole342,materialPolicy342,snapshotMaterial342,finishMaterial342,expression341,kineticFrame341,idleCombat341,smoothKey339,blendRate339,ultimate338,ultimateFrame338,ultimatePath338,createLoadQueue335,loadQueueStats335:()=>({...loadQueue335.stats(),player:playerQueue3527.stats()}),dodgePose334,weaponKeyframe321,clips321,actionFootwork320,boundedFootwork320,danceProfiles320,combatBody320,combatGrip312,fingerTargets163,fingerResponse251,setupFingers163,animateFingers163,load,animate,sources,roster,preset,applyPreset,release,heightFactor,createBufferCache140,bufferStats140:()=>buffers.stats()};if(typeof module!=='undefined')module.exports=api;else window.WWVRM=api;
+ const api={groundedFluid364,fluidTransition364,fluidBody364,poseSnapshotDue362,fetchVRM3551,avatarURLs382,fetchAvatar382,avatarDelivery382:()=>Object.fromEntries(avatarDelivery382),textureSize358,optimizeAmbientTextures358,ambientFingerStep356,combatFace3536,defense3535,travelCarry3535,carryStyles3535,signatureReady3534,signature3534,signaturePose3534,signatureBody3534,gesture3533,gripContact3533,recovery3532,carryPath3531,carryMotion3531,relaxedReady3531,fallbackSources3527,flow3526,transition3526,sheathPath3526,modelKey3524,bodyShapes3523,shapePoint3523,stanceSpread3523,carry3523,readyWeight359,comboEnvelope353,idleStance352,appearance342,materialRole342,materialPolicy342,snapshotMaterial342,finishMaterial342,expression341,kineticFrame341,idleCombat341,smoothKey339,blendRate339,ultimate338,ultimateFrame338,ultimatePath338,createLoadQueue335,loadQueueStats335:()=>({...loadQueue335.stats(),player:playerQueue3527.stats()}),dodgePose334,weaponKeyframe321,clips321,actionFootwork320,boundedFootwork320,danceProfiles320,combatBody320,combatGrip312,fingerTargets163,fingerResponse251,setupFingers163,animateFingers163,load,animate,sources,roster,preset,applyPreset,release,heightFactor,createBufferCache140,bufferStats140:()=>buffers.stats()};if(typeof module!=='undefined')module.exports=api;else window.WWVRM=api;
 })();

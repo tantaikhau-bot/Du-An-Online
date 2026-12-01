@@ -71,7 +71,7 @@ class ReleaseTests(unittest.TestCase):
                 serve_static(h, ROOT, path)
                 self.assertEqual(h.status, 200)
                 self.assertIn("javascript", h.response_headers["Content-Type"])
-                self.assertEqual(urlsplit(src).query, 'v=3810' if name == 'ww346-hud.js' else 'v=3800' if name == 'game-policy.js' else 'v=3640' if name == 'vrm-character.js' else 'v=3536')
+                self.assertEqual(urlsplit(src).query, 'v=3810' if name == 'ww346-hud.js' else 'v=3800' if name == 'game-policy.js' else 'v=3820' if name == 'vrm-character.js' else 'v=3536')
                 self.assertEqual(h.response_headers['Cache-Control'], 'public, no-cache')
                 self.assertEqual(h.wfile.getvalue(), (ROOT / "assets" / name).read_bytes())
                 h2 = Handler({"If-None-Match": h.response_headers["ETag"]})
