@@ -1,0 +1,48 @@
+import sqlite3
+import unittest
+import pvp370 as p
+
+class PvPTests(unittest.TestCase):
+ def setUp(self):
+  self.c=sqlite3.connect(':memory:');self.c.row_factory=sqlite3.Row
+  self.c.executescript('CREATE TABLE presence(uid TEXT PRIMARY KEY,x REAL,y REAL,area INTEGER,seen REAL);CREATE TABLE vehicle88(uid TEXT PRIMARY KEY,kind TEXT);CREATE TABLE blocked(uid TEXT PRIMARY KEY);CREATE TABLE ww_blocks(owner TEXT,target TEXT);')
+  p.init(self.c)
+  self.beat(100)
+ def tearDown(self):self.c.close()
+ def beat(self,t,x=35,enabled=True):
+  for uid,pos in [('a',0),('b',x)]:
+   self.c.execute('INSERT OR REPLACE INTO presence VALUES(?,?,0,0,?)',(uid,pos,t))
+   p.heartbeat(self.c,uid,enabled,t)
+  self.c.commit()
+ def act(self,uid,kind,t,target=''):
+  code,r=p.action(self.c,uid,{'kind':kind,'target':target,'damage':9999},t)
+  self.c.commit() if code==200 else self.c.rollback()
+  return code,r
+ def test_damage_cooldown_and_respawn(self):
+  self.assertEqual(self.act('a','light',101,'b')[0],409)
+  self.beat(104)
+  self.assertEqual(self.act('a','light',104,'b')[1]['damage'],17)
+  self.assertEqual(self.act('a','light',104.1,'b')[0],409)
+  self.assertEqual(p.snapshot(self.c,'b',104)['hp'],83)
+  for t in [104.5,105,105.5,106,106.5]:self.act('a','light',t,'b')
+  self.assertEqual(p.snapshot(self.c,'b',106.5)['hp'],0)
+  self.assertEqual(p.snapshot(self.c,'a',106.5)['kills'],1)
+  self.beat(109);self.assertEqual(p.snapshot(self.c,'b',109)['hp'],0)
+  self.beat(112);self.assertEqual(p.snapshot(self.c,'b',112)['hp'],100)
+  self.assertEqual(self.act('a','light',112,'b')[1]['result'],'miss')
+ def test_focus_parry_and_armor(self):
+  self.beat(104)
+  self.assertEqual(self.act('a','focus',104,'b')[0],409)
+  self.assertEqual(self.act('a','focus_start',104)[1]['result'],'charging')
+  self.assertEqual(self.act('b','light',104.1,'a')[1]['result'],'armored')
+  self.assertEqual(self.act('b','guard',104.6)[1]['result'],'guard')
+  self.assertEqual(self.act('a','focus',104.7,'b')[1]['result'],'parried')
+  self.assertEqual(self.act('a','light',104.8,'b')[0],409)
+ def test_range_dodge_block_and_optout(self):
+  self.beat(104,350);self.assertEqual(self.act('a','light',104,'b')[1]['result'],'miss')
+  self.beat(105);self.act('b','dodge',105);self.assertEqual(self.act('a','light',105.1,'b')[1]['result'],'evaded')
+  self.c.execute("INSERT INTO ww_blocks VALUES('b','a')");self.c.commit()
+  self.assertEqual(self.act('a','light',106,'b')[1]['result'],'miss')
+  self.beat(107,enabled=False);self.assertEqual(self.act('a','light',107,'b')[0],409)
+
+if __name__=='__main__':unittest.main(verbosity=2)
