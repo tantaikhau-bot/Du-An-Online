@@ -29,6 +29,7 @@ jobs:
       - run: python build_pages.py
       - run: npm install --no-save --no-package-lock three@0.164.1 playwright@1.51.1 @pixiv/three-vrm@2.1.2
       - run: node test_world_batch355.cjs
+      - run: node test_combat_batch357.cjs
       - run: npx playwright install --with-deps chromium
       - run: node test_hybrid_browser3540.cjs
       - uses: actions/upload-artifact@v4
