@@ -362,8 +362,8 @@ function desktopDetail3522(state,rate,p95,target,calls,preset,now,automatic=true
  let {quality,tier,scale,slow=0,good=0,last=0}=state;
  if(!automatic||![rate,p95,target,calls,now].every(Number.isFinite))return {...state,changed:false};
  target=Math.max(30,target);const minQuality=Math.min(profile.quality,preset==='sharp'||preset==='high'?1:0);
- const bad=rate<Math.min(28,target*.78)||p95>Math.max(65,1800/target);
- const healthy=rate>=Math.min(45,target*.90)&&p95<=Math.max(40,1800/target)&&calls<700;
+ const bad=(rate<target*.86&&p95>1150/target)||p95>Math.max(65,1800/target);
+ const healthy=rate>=target*.90&&p95<=Math.max(40,1800/target)&&calls<700;
  if(bad){slow++;good=0}else if(healthy){good++;slow=0}else{slow=good=0}
  let changed=false;
  if(slow>=2&&now-last>=1800){if(tier<2){tier++;changed=true}else if(quality>minQuality){quality--;changed=true}else if(scale>.85&&preset!=='battery'){scale=Math.max(.85,scale*.94);changed=true}slow=0;}
