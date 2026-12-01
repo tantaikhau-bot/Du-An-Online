@@ -49,8 +49,8 @@ const mime=p=>p.endsWith('.js')?'application/javascript':p.endsWith('.html')?'te
       console.log(label+' BOOT DIAGNOSTIC '+JSON.stringify(await page.evaluate(()=>{const g=window.wwGraphics59||{};return {engine:g.engine,stage:g.stage,error:g.error,avatar:g.avatarAsset,nature:g.nature203?.status}})),errors,modelRequests);
       throw e;
     }
-    const info=await page.evaluate(()=>{const g=window.wwGraphics59;return {engine:g.engine,avatar:g.avatarAsset,preset:g.preset,drawCalls:g.drawCalls,fps:g.fps,batches:g.staticBatch305,nature:g.nature203?.status}});
-    assert.equal(info.engine,'three');assert.ok(info.avatar.startsWith('VRM '));assert.equal(info.preset,'balanced');assert.ok(info.batches?.saved>=11,JSON.stringify(info));
+    const info=await page.evaluate(()=>{const g=window.wwGraphics59;return {engine:g.engine,avatar:g.avatarAsset,preset:g.preset,drawCalls:g.drawCalls,fps:g.fps,batches:g.staticBatch305,nature:g.nature203?.status,worldBatch:g.worldBatch355}});
+    assert.equal(info.engine,'three');assert.ok(info.avatar.startsWith('VRM '));assert.equal(info.preset,'balanced');assert.ok(info.worldBatch?.buildings?.saved+info.worldBatch?.river?.saved>0,JSON.stringify(info.worldBatch));assert.equal(info.worldBatch.buildings.errors+info.worldBatch.river.errors,0);assert.ok(info.batches?.saved>=11,JSON.stringify(info));
     if(label==='Pages'){assert.ok(modelRequests.some(u=>u.startsWith(pages+'assets/')),JSON.stringify(modelRequests));assert.ok(!modelRequests.some(u=>u.startsWith(backend)),JSON.stringify(modelRequests));assert.equal(await page.locator('body > aside').filter({hasText:'GitHub Pages · Phiên đăng nhập'}).count(),0)}
     assert.deepEqual(errors,[]);
     console.log(label+' SOFTWARE GPU DIAGNOSTIC '+JSON.stringify(info));
