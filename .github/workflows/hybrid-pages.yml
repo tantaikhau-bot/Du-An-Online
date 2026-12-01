@@ -27,6 +27,15 @@ jobs:
       - run: python tools/prepare_pages_assets.py
       - run: python test_hybrid_pages.py
       - run: python build_pages.py
+      - run: npm install --no-save --no-package-lock three@0.164.1 playwright@1.51.1 @pixiv/three-vrm@2.1.2
+      - run: npx playwright install --with-deps chromium
+      - run: node test_hybrid_browser3540.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hybrid-browser-diagnostics
+          path: test-output/hybrid-*.png
+          if-no-files-found: ignore
       - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:
