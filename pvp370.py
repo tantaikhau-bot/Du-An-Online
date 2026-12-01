@@ -28,11 +28,24 @@ def opponents(c,uid,players,now):
  if not ids:return []
  return [dict(r) for r in c.execute('SELECT uid AS id,hp,kills FROM pvp370 WHERE seen>? AND hp>0 AND spawn<=? AND uid IN ('+','.join('?' for _ in ids)+')',(now-4,now,*ids))]
 
-def resolve(kind,guard,dodge,charging=False):
+# V37.2: time windows use server receipt time, never client timestamps.
+FOCUS_MIN=.30
+FOCUS_MAX=2.0
+GUARD_TIME=.60
+PARRY_TIME=.28
+DODGE_TIME=.42
+
+def charging372(f,now):
+ return f['charge']>0 and 0<=now-f['charge']<=FOCUS_MAX
+
+def resolve(kind,guard,dodge,charging=False,perfect=False,ready=False):
  if dodge:return ('evaded',0)
- if kind=='focus' and guard:return ('parried',0)
+ if kind=='focus' and guard and perfect:return ('parried',0)
+ if kind=='focus' and guard:return ('guard_break',32)
+ if kind=='focus' and ready:return ('clash',0)
  if kind=='light' and charging:return ('armored',0)
- return ('hit', 32 if kind=='focus' else 17)
+ if kind=='light' and guard:return ('guard_break',17)
+ return ('hit',32 if kind=='focus' else 17)
 
 def distance(a,b):
  return math.hypot((a['x']-b['x'])/35,(a['y']-b['y'])/14)
@@ -50,22 +63,28 @@ def _action370(c,uid,d,now):
  if not a or a['hp']<=0 or a['spawn']>now or a['stun']>now:return 409,{'error':'Chưa sẵn sàng giao chiến'}
  if a['next']>now:return 409,{'error':'Đang hồi chiêu'}
  if kind=='focus_start':
-  c.execute("UPDATE pvp370 SET charge=?,next=?,guard=0,dodge=0,rev=rev+1,event='charging' WHERE uid=?",(now,now+.14,uid))
+  if charging372(a,now):return 409,{'error':'Đang tích lực'}
+  c.execute("UPDATE pvp370 SET charge=?,next=?,guard=0,dodge=0,rev=rev+1,event='charging' WHERE uid=?",(now,now+FOCUS_MIN,uid))
   return 200,{'result':'charging','self':snapshot(c,uid,now)}
- if kind=='focus' and not .14<=now-a['charge']<=2:return 409,{'error':'Chưa tích lực hoặc đòn đã hết hạn'}
+ if kind=='focus' and not (charging372(a,now) and now-a['charge']>=FOCUS_MIN-1e-6):return 409,{'error':'Chưa tích lực hoặc đòn đã hết hạn'}
  cd={'light':.40,'focus':1.15,'guard':.65,'dodge':.85}[kind]
- c.execute('UPDATE pvp370 SET next=?,guard=?,dodge=?,charge=0,rev=rev+1,event=? WHERE uid=?',(now+cd,now+.60 if kind=='guard' else 0,now+.42 if kind=='dodge' else 0,kind,uid))
+ c.execute('UPDATE pvp370 SET next=?,guard=?,dodge=?,charge=0,rev=rev+1,event=? WHERE uid=?',(now+cd,now+GUARD_TIME if kind=='guard' else 0,now+DODGE_TIME if kind=='dodge' else 0,kind,uid))
  if kind in ('guard','dodge'):return 200,{'result':kind,'self':snapshot(c,uid,now)}
  b=fighter(c,target,now) if target and target!=uid else None
  if not b or b['hp']<=0 or b['spawn']>now or together.blocked(c,uid,target) or distance(a,b)>(3.2 if kind=='focus' else 2.8):
   return 200,{'result':'miss','self':snapshot(c,uid,now)}
- outcome,damage=resolve(kind,b['guard']>now,b['dodge']>now,0<=now-b['charge']<=2 and b['charge']>0)
+ guard=b['guard']>now
+ perfect=guard and b['guard']-now>=GUARD_TIME-PARRY_TIME-1e-6
+ charge=charging372(b,now)
+ outcome,damage=resolve(kind,guard,b['dodge']>now,charge,perfect,charge and now-b['charge']>=FOCUS_MIN-1e-6)
  if outcome=='parried':
   c.execute("UPDATE pvp370 SET stun=?,next=?,rev=rev+1,event='parried' WHERE uid=?",(now+.75,now+.75,uid))
-  c.execute("UPDATE pvp370 SET guard=0,rev=rev+1,event='counter' WHERE uid=?",(target,))
+  c.execute("UPDATE pvp370 SET guard=0,next=?,rev=rev+1,event='counter' WHERE uid=?",(now+.10,target))
+ elif outcome=='clash':
+  c.execute("UPDATE pvp370 SET charge=0,guard=0,dodge=0,stun=?,next=?,rev=rev+1,event='clash' WHERE uid IN (?,?)",(now+.40,now+.40,uid,target))
  elif damage:
   hp=max(0,b['hp']-damage)
-  c.execute('UPDATE pvp370 SET hp=?,death=?,guard=0,charge=0,rev=rev+1,event=? WHERE uid=?',(hp,now+5 if hp==0 else 0,'down' if hp==0 else 'hurt',target))
+  c.execute('UPDATE pvp370 SET hp=?,death=?,guard=0,charge=0,stun=MAX(stun,?),rev=rev+1,event=? WHERE uid=?',(hp,now+5 if hp==0 else 0,now+.32 if outcome=='guard_break' and hp>0 else 0,'down' if hp==0 else 'guard_break' if outcome=='guard_break' else 'hurt',target))
   if hp==0:c.execute("UPDATE pvp370 SET kills=kills+1,rev=rev+1,event='kill' WHERE uid=?",(uid,))
  return 200,{'result':outcome,'damage':damage,'self':snapshot(c,uid,now)}
 
@@ -77,13 +96,15 @@ def action(c,uid,d,now):
  if code!=200:return code,result
  kind=d['kind']
  outcome=result['result']
- mark_pose371(c,uid,'stagger' if outcome=='parried' else kind,now)
+ mark_pose371(c,uid,'stagger' if outcome in ('parried','clash') else kind,now)
  target=d.get('target','')
  if outcome=='parried':
   mark_pose371(c,target,'counter',now)
- elif outcome=='hit':
+ elif outcome=='clash':
+  mark_pose371(c,target,'stagger',now)
+ elif outcome in ('hit','guard_break'):
   victim=snapshot(c,target,now)
-  if victim:mark_pose371(c,target,'down' if victim['hp']==0 else 'hurt',now)
+  if victim:mark_pose371(c,target,'down' if victim['hp']==0 else 'stagger' if outcome=='guard_break' else 'hurt',now)
  return code,result
 
 def peer_poses371(c,players,now):
