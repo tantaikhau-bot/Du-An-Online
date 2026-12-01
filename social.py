@@ -1,3 +1,4 @@
+import pvp370
 import time, math, sqlite3, together, guild, adventure
 
 def init(c):
@@ -10,6 +11,7 @@ def init(c):
  c.executescript('''CREATE TABLE IF NOT EXISTS presence(uid TEXT PRIMARY KEY,x REAL,y REAL,area INTEGER,seen REAL); CREATE TABLE IF NOT EXISTS character61(uid TEXT PRIMARY KEY,body TEXT,skin TEXT,hair TEXT,style TEXT,dye TEXT,action TEXT,target TEXT); CREATE TABLE IF NOT EXISTS character64(uid TEXT PRIMARY KEY,height TEXT,build TEXT,face TEXT,eye TEXT); CREATE TABLE IF NOT EXISTS motion68(uid TEXT PRIMARY KEY,heading REAL,moving INTEGER,jump REAL); CREATE TABLE IF NOT EXISTS pet70(uid TEXT PRIMARY KEY,kind TEXT); CREATE TABLE IF NOT EXISTS vehicle88(uid TEXT PRIMARY KEY,kind TEXT); CREATE INDEX IF NOT EXISTS presence88_seen ON presence(seen); CREATE TABLE IF NOT EXISTS outing70(id INTEGER PRIMARY KEY AUTOINCREMENT,sender TEXT,receiver TEXT,place TEXT,status TEXT,created REAL,updated REAL); CREATE INDEX IF NOT EXISTS outing70_receiver ON outing70(receiver,updated); CREATE INDEX IF NOT EXISTS outing70_sender ON outing70(sender,created); CREATE TABLE IF NOT EXISTS near69(id INTEGER PRIMARY KEY AUTOINCREMENT,sender TEXT NOT NULL,body TEXT NOT NULL,x REAL NOT NULL,y REAL NOT NULL,created REAL NOT NULL,hidden INTEGER NOT NULL DEFAULT 0); CREATE INDEX IF NOT EXISTS near69_sender ON near69(sender,created); CREATE TABLE IF NOT EXISTS near69_audience(mid INTEGER,uid TEXT,PRIMARY KEY(mid,uid)); CREATE INDEX IF NOT EXISTS near69_audience_uid ON near69_audience(uid,mid); CREATE TABLE IF NOT EXISTS friends(sender TEXT,receiver TEXT,status TEXT,PRIMARY KEY(sender,receiver)); CREATE INDEX IF NOT EXISTS friends88_receiver ON friends(receiver,status); CREATE TABLE IF NOT EXISTS greetings(sender TEXT,receiver TEXT,kind TEXT,created REAL); CREATE TABLE IF NOT EXISTS reports(reporter TEXT,target TEXT,reason TEXT,created REAL);''')
 
 def leave(c,uid):
+ pvp370.heartbeat(c,uid,False,time.time())
  for table in ('presence','character61','character64','motion68','pet70','vehicle88','avatar109','combat_fx298'):
   c.execute('DELETE FROM '+table+' WHERE uid=?',(uid,))
 
@@ -128,6 +130,7 @@ def handle(h,c,u,d):
   c.execute('INSERT INTO vehicle88(uid,kind) VALUES(?,?) ON CONFLICT(uid) DO UPDATE SET kind=excluded.kind WHERE vehicle88.kind IS NOT excluded.kind',(uid,vehicle))
   c.execute('INSERT INTO pet70(uid,kind) VALUES(?,?) ON CONFLICT(uid) DO UPDATE SET kind=excluded.kind WHERE pet70.kind IS NOT excluded.kind',(uid,pet))
   c.execute('INSERT OR REPLACE INTO presence VALUES(?,?,?,?,?)',(uid,x,y,a,now))
+  pvp370.heartbeat(c,uid,d.get('pvp370') is True and not vehicle,now)
   c.execute('INSERT INTO motion68(uid,heading,moving,jump) VALUES(?,?,?,?) ON CONFLICT(uid) DO UPDATE SET heading=excluded.heading,moving=excluded.moving,jump=excluded.jump WHERE motion68.heading IS NOT excluded.heading OR motion68.moving IS NOT excluded.moving OR motion68.jump IS NOT excluded.jump',(uid,heading,moving,jump))
   c.execute('INSERT INTO character61(uid,body,skin,hair,style,dye,action,target) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET body=excluded.body,skin=excluded.skin,hair=excluded.hair,style=excluded.style,dye=excluded.dye,action=excluded.action,target=excluded.target WHERE character61.body IS NOT excluded.body OR character61.skin IS NOT excluded.skin OR character61.hair IS NOT excluded.hair OR character61.style IS NOT excluded.style OR character61.dye IS NOT excluded.dye OR character61.action IS NOT excluded.action OR character61.target IS NOT excluded.target',(uid,body,skin,hair,style,dye,action,target))
   c.execute('INSERT INTO character64(uid,height,build,face,eye) VALUES(?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET height=excluded.height,build=excluded.build,face=excluded.face,eye=excluded.eye WHERE character64.height IS NOT excluded.height OR character64.build IS NOT excluded.build OR character64.face IS NOT excluded.face OR character64.eye IS NOT excluded.eye',(uid,height,build,face,eye))
@@ -166,7 +169,7 @@ def handle(h,c,u,d):
    v.pop('target',None)
    players.append(v)
   fx=[dict(r) for r in c.execute("""SELECT f.uid,f.seq,f.kind,f.x,f.y,f.heading,f.created FROM combat_fx298 f JOIN presence p ON p.uid=f.uid WHERE f.uid!=? AND f.created>? AND p.area=0 AND p.seen>? AND f.uid NOT IN (SELECT uid FROM blocked) AND NOT EXISTS(SELECT 1 FROM ww_blocks b WHERE (b.owner=? AND b.target=f.uid) OR (b.owner=f.uid AND b.target=?)) AND ((f.x-?)/35.0)*((f.x-?)/35.0)+((f.y-?)/14.0)*((f.y-?)/14.0)<=400 ORDER BY f.created DESC LIMIT 12""",(uid,now-2,now-5,uid,uid,x,x,y,y))]
-  return reply(200,{'combat_fx298':fx,'protocol270':3,'world_ms':int(time.time()*1000),'players':players,'match':target if mutually_ready(uid,target,action) else '', 'incoming':incoming[:10], 'near':nearby69(c,uid,now) if a==0 else [], 'outings':outings70(c,uid,now) if a==0 else []})
+  return reply(200,{'pvp370':pvp370.snapshot(c,uid,now),'opponents370':pvp370.opponents(c,uid,players,now),'combat_fx298':fx,'protocol270':3,'world_ms':int(time.time()*1000),'players':players,'match':target if mutually_ready(uid,target,action) else '', 'incoming':incoming[:10], 'near':nearby69(c,uid,now) if a==0 else [], 'outings':outings70(c,uid,now) if a==0 else []})
  if path=='/api/social/list':
   return reply(200,{'friends':[dict(r) for r in c.execute('SELECT f.sender,f.receiver,f.status,u.name,u.id FROM friends f JOIN users u ON u.id=CASE WHEN f.sender=? THEN f.receiver ELSE f.sender END WHERE f.sender=? OR f.receiver=?',(uid,uid,uid))], 'greetings':[dict(r) for r in c.execute('SELECT u.name,g.kind,g.created FROM greetings g JOIN users u ON u.id=g.sender WHERE g.receiver=? ORDER BY g.created DESC LIMIT 20',(uid,))]})
  if path=='/api/social/search':
