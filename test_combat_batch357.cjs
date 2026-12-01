@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),T=require('three');
+const html=fs.readFileSync('index.html','utf8');
+const get=(a,b)=>{const start=html.indexOf(a),end=html.indexOf(b,start+1);assert(start>=0&&end>start,a);return html.slice(start,end)};
+const helpers=get('function particleBatch357','function ensureGroundPool3537');
+const {particleBatch357,particlePose357,particleCount357}=new Function('T',helpers+';return {particleBatch357,particlePose357,particleCount357}')(T);
+const batch=particleBatch357(new T.OctahedronGeometry(1,0),new T.MeshBasicMaterial({transparent:true,depthWrite:false}),8);
+assert.equal(batch.mesh.count,0);assert(!batch.mesh.visible);
+const expected=new T.Object3D();expected.position.set(1,2,3);expected.rotation.set(.1,.2,.3);expected.scale.set(.2,.3,.4);expected.updateMatrix();
+particlePose357(batch,0,1,2,3,.1,.2,.3,.2,.3,.4);const actual=new T.Matrix4();batch.mesh.getMatrixAt(0,actual);assert(actual.elements.every((v,i)=>Math.abs(v-expected.matrix.elements[i])<1e-6));
+particleCount357(batch,8,.7);assert.equal(batch.mesh.count,8);assert.equal(batch.mesh.material.opacity,.7);assert(batch.mesh.visible);particleCount357(batch,99,.5);assert.equal(batch.mesh.count,8);particleCount357(batch,0,0);assert(!batch.mesh.visible);
+const ground=get('function tickGroundFX302','// V33.6: contact effects');
+const contact=get('function tickContacts314','const visualFailures317');
+assert(ground.includes('particlePose357(v.shards'));assert(contact.includes('particlePose357(a.bits'));assert(contact.includes('particlePose357(a.puffs'));
+assert(ground.includes('particleTier===2?1:particleTier===1?3:5'));assert(contact.includes('particleTier===2?3:particleTier===1?5:8'));
+assert(html.includes('if(proxy.isInstancedMesh)proxy.dispose()'));assert(html.includes('if(timing.hit){m.hit=true;'));assert(html.includes('m.warning.visible=true;'));
+console.log('V35.7 combat particle batch: matrix parity, capacity, visibility, material and gameplay contracts PASS');
