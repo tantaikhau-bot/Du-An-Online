@@ -15,5 +15,5 @@ for(const phase of ['drawing','stowing']){
 assert.equal(V.gripContact3533({phase:'sheathed',amount:0}),0);assert.equal(V.gripContact3533({phase:'drawn',amount:1}),1);
 assert.equal(V.gripContact3533(null),1);
 for(let i=0;i<=100;i++){const p=i/100,g=V.gesture3533({kind:'guard',weapon:'sword',progress:p});assert(g.guard>=0&&g.guard<=1);assert.equal(g.wrist,0);}
-const h=fs.readFileSync('index.html','utf8'),v=fs.readFileSync('assets/vrm-character.js','utf8');assert(h.includes("BUILD62='38.0-adaptive-performance'"));assert(v.includes('j.weapon307,combat,j.draw3523'));assert(v.includes('gesture3533(!socialBlocked256?combat:null'));assert(h.includes('const legacyAvatar140=false,originalAvatar3524=false,experimentalShape3527=false'));
+const h=fs.readFileSync('index.html','utf8'),v=fs.readFileSync('assets/vrm-character.js','utf8');assert(h.includes("BUILD62='38.1-smart-frame-pacing'"));assert(v.includes('j.weapon307,combat,j.draw3523'));assert(v.includes('gesture3533(!socialBlocked256?combat:null'));assert(h.includes('const legacyAvatar140=false,originalAvatar3524=false,experimentalShape3527=false'));
 console.log('Combat gesture phase continuity, guard, ranged isolation and progressive grip passed');

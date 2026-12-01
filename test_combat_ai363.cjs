@@ -15,5 +15,5 @@ assert.deepEqual(counts('great',0),{bits:8,puffs:3});assert.deepEqual(counts('sw
 const dodge=new Function(line('dodgeWindow363')+'\nreturn dodgeWindow363')(),combat={cd:{},move:{kind:'strike',hit:true,start:0,end:600}};
 assert.equal(dodge(combat,100),'blocked');assert.equal(dodge(combat,220),'buffer');assert.equal(dodge(combat,360),'ready');combat.move.hit=false;assert.equal(dodge(combat,360),'blocked');combat.move=null;combat.cd.dodge=500;assert.equal(dodge(combat,400),'blocked');assert.equal(dodge(combat,500),'ready');
 assert(html.includes('new T.InstancedMesh(shard,mat(),8)'));assert(html.includes('new T.InstancedMesh(dust,mat(),3)'));assert(html.includes('c.dodgeBuffer363=null;combatReset340'));
-assert(html.includes("BUILD62='38.0-adaptive-performance'"));
-console.log('V38.0 steering, collision, dodge timing and contact batching PASS');
+assert(html.includes("BUILD62='38.1-smart-frame-pacing'"));
+console.log('V38.1 steering, collision, dodge timing and contact batching PASS');
