@@ -1059,7 +1059,7 @@ float rip207=sin(vLite207.x*390.+vLite207.y*31.+wwLiteTime207*1.8+sin(vLite207.x
  }
  function architectureStream242(now,x,z,dx,dz){
   if(!natureSwaps209.length||deferOptionalStream3542('architecture'))return;
-  const old=params71.get('nature')==='old',key=quality+':'+effectTier100+':'+drawTier305+':'+old;
+  const old=params71.get('nature')==='old',key=quality+':'+effectTier100+':'+drawTier305+':'+old+':'+memory3550.pressure;
   if(key===architectureKey242&&now-architectureLast242<(mobile71?180:100))return;
   architectureLast242=now;architectureKey242=key;
   const plan=architecturePlan242(natureSwaps209,x,z,mobile71,Math.max(effectTier100,drawTier305,memory3550.pressure?2:0),quality,dx,dz,old,streamLead243);
