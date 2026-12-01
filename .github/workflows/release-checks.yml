@@ -52,6 +52,7 @@ jobs:
       - run: node test_action_combat384.cjs
       - run: node test_action_interface386.cjs
       - run: node test_dash_camera387.cjs
+      - run: node test_combat_hud388.cjs
       - run: node test_clarity3522.cjs
       - run: node test_performance3514.cjs
       - run: node test_world_quality3515.cjs
