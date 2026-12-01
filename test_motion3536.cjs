@@ -10,4 +10,4 @@ for(const id of Object.keys(V.signature3534))for(const hz of [15,30,60,120])for(
  for(let i=0;i<hz*2;i++)V.combatFace3536(s,id,null,1/hz,false,out);
  assert(out.angry<.001&&out.surprised<.001&&out.relax>.999);
 }
-const h=fs.readFileSync('index.html','utf8'),v=fs.readFileSync('assets/vrm-character.js','utf8');assert(h.includes("BUILD62='35.3.6-blade-expression'"));assert(h.includes('appendTrail3536(v,now,v.a,v.b,cap)'));assert(h.includes('report59.weaponCarry3523?.amount>=.97'));assert(v.includes('combatFace3536(a.face3536'));console.log('Blade ribbon lifetime, teleport rejection, budgets and combat expression transitions passed');
+const h=fs.readFileSync('index.html','utf8'),v=fs.readFileSync('assets/vrm-character.js','utf8');assert(h.includes("BUILD62='38.0-adaptive-performance'"));assert(h.includes('appendTrail3536(v,now,v.a,v.b,cap)'));assert(h.includes('report59.weaponCarry3523?.amount>=.97'));assert(v.includes('combatFace3536(a.face3536'));console.log('Blade ribbon lifetime, teleport rejection, budgets and combat expression transitions passed');

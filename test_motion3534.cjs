@@ -22,5 +22,5 @@ for(const [id,kit] of Object.entries(kits)){
  const air={kind:'strike',weapon,combo:0,progress:.4,impact:.45,airborne:true};const base=V.combatBody320(air,0,{});assert.deepEqual(V.signatureBody3534(id,air,{...base}),base);
 }
 assert.equal(new Set(Object.entries(V.signature3534).map(([id,[w]])=>JSON.stringify(V.signaturePose3534(id,w,0,.45,.45)))).size,20);
-assert(html.includes("BUILD62='35.3.6-blade-expression'"));
+assert(html.includes("BUILD62='38.0-adaptive-performance'"));
 console.log('Twenty distinct character signatures, equipped weapon mapping, bounded motion and fallback passed');
