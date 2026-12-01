@@ -1,0 +1,68 @@
+"""V37.0: persistent open-world PvP, isolated from story saves."""
+import math
+import time
+import together
+
+def init(c):
+ c.execute("""CREATE TABLE IF NOT EXISTS pvp370(uid TEXT PRIMARY KEY,hp INTEGER NOT NULL DEFAULT 100,kills INTEGER NOT NULL DEFAULT 0,death REAL NOT NULL DEFAULT 0,spawn REAL NOT NULL DEFAULT 0,seen REAL NOT NULL DEFAULT 0,next REAL NOT NULL DEFAULT 0,guard REAL NOT NULL DEFAULT 0,dodge REAL NOT NULL DEFAULT 0,stun REAL NOT NULL DEFAULT 0,rev INTEGER NOT NULL DEFAULT 0,event TEXT NOT NULL DEFAULT '',serial INTEGER NOT NULL DEFAULT 0)""")
+
+def heartbeat(c,uid,enabled,now):
+ if not enabled:
+  c.execute('UPDATE pvp370 SET seen=0,guard=0,dodge=0 WHERE uid=? AND seen!=0',(uid,))
+  return
+ c.execute('INSERT OR IGNORE INTO pvp370(uid,spawn,seen) VALUES(?,?,?)',(uid,now+3,now))
+ c.execute("UPDATE pvp370 SET hp=100,death=0,spawn=?,guard=0,dodge=0,stun=0,next=0,rev=rev+1,serial=serial+1,event='respawn' WHERE uid=? AND hp=0 AND death<=?",(now+3,uid,now))
+ c.execute('UPDATE pvp370 SET seen=? WHERE uid=?',(now,uid))
+
+def snapshot(c,uid,now):
+ r=c.execute('SELECT hp,kills,death,spawn,stun,rev,event,serial FROM pvp370 WHERE uid=? AND seen>?',(uid,now-4)).fetchone()
+ if not r:return None
+ return {**dict(r),'server_ms':int(now*1000)}
+
+def opponents(c,uid,players,now):
+ ids=[p['id'] for p in players[:100] if not p.get('vehicle')]
+ if not ids:return []
+ return [dict(r) for r in c.execute('SELECT uid AS id,hp,kills FROM pvp370 WHERE seen>? AND hp>0 AND spawn<=? AND uid IN ('+','.join('?' for _ in ids)+')',(now-4,now,*ids))]
+
+def resolve(kind,guard,dodge):
+ if dodge:return ('evaded',0)
+ if kind=='focus' and guard:return ('parried',0)
+ return ('hit', 32 if kind=='focus' else 17)
+
+def distance(a,b):
+ return math.hypot((a['x']-b['x'])/35,(a['y']-b['y'])/14)
+
+def fighter(c,uid,now):
+ return c.execute("""SELECT f.*,p.x,p.y FROM pvp370 f JOIN presence p ON p.uid=f.uid LEFT JOIN vehicle88 v ON v.uid=f.uid WHERE f.uid=? AND f.seen>? AND p.seen>? AND p.area=0 AND (v.kind IS NULL OR v.kind='') AND f.uid NOT IN (SELECT uid FROM blocked)""",(uid,now-4,now-4)).fetchone()
+
+def action(c,uid,d,now):
+ kind=d.get('kind')
+ if not isinstance(kind,str) or kind not in ('light','focus','guard','dodge'):return 400,{'error':'Đòn đánh không hợp lệ'}
+ target=d.get('target','')
+ if not isinstance(target,str) or len(target)>100:return 400,{'error':'Mục tiêu không hợp lệ'}
+ c.execute('BEGIN IMMEDIATE')
+ a=fighter(c,uid,now)
+ if not a or a['hp']<=0 or a['spawn']>now or a['stun']>now:return 409,{'error':'Chưa sẵn sàng giao chiến'}
+ if a['next']>now:return 409,{'error':'Đang hồi chiêu'}
+ cd={'light':.40,'focus':1.15,'guard':.65,'dodge':.85}[kind]
+ c.execute('UPDATE pvp370 SET next=?,guard=?,dodge=?,rev=rev+1,event=? WHERE uid=?',(now+cd,now+.60 if kind=='guard' else 0,now+.42 if kind=='dodge' else 0,kind,uid))
+ if kind in ('guard','dodge'):return 200,{'result':kind,'self':snapshot(c,uid,now)}
+ b=fighter(c,target,now) if target and target!=uid else None
+ if not b or b['hp']<=0 or b['spawn']>now or together.blocked(c,uid,target) or distance(a,b)>(3.2 if kind=='focus' else 2.8):
+  return 200,{'result':'miss','self':snapshot(c,uid,now)}
+ outcome,damage=resolve(kind,b['guard']>now,b['dodge']>now)
+ if outcome=='parried':
+  c.execute("UPDATE pvp370 SET stun=?,next=?,rev=rev+1,event='parried' WHERE uid=?",(now+.75,now+.75,uid))
+  c.execute("UPDATE pvp370 SET guard=0,rev=rev+1,event='counter' WHERE uid=?",(target,))
+ elif damage:
+  hp=max(0,b['hp']-damage)
+  c.execute('UPDATE pvp370 SET hp=?,death=?,guard=0,rev=rev+1,event=? WHERE uid=?',(hp,now+5 if hp==0 else 0,'down' if hp==0 else 'hurt',target))
+  if hp==0:c.execute("UPDATE pvp370 SET kills=kills+1,rev=rev+1,event='kill' WHERE uid=?",(uid,))
+ return 200,{'result':outcome,'damage':damage,'self':snapshot(c,uid,now)}
+
+def handle(h,c,u,d):
+ if h.path!='/api/pvp/action':return h.reply(404,{'error':'Không tìm thấy'})
+ code,result=action(c,u['id'],d,time.time())
+ if code==200:c.commit()
+ else:c.rollback()
+ return h.reply(code,result)
