@@ -103,6 +103,10 @@ class ReleaseTests(unittest.TestCase):
         subprocess.run(["node", "test_combat_ai363.cjs"], cwd=ROOT, check=True, timeout=30)
         subprocess.run(["node", "test_fluid_motion364.cjs"], cwd=ROOT, check=True, timeout=30)
 
+    def test_pvp370(self):
+        import sys
+        subprocess.run([sys.executable, 'test_pvp370.py'], cwd=ROOT, check=True, timeout=30)
+
     def test_performance_profiler(self):
         if not shutil.which("node"):
             self.skipTest("Node required")
