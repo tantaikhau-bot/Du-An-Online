@@ -96,6 +96,7 @@ class ReleaseTests(unittest.TestCase):
             self.skipTest("Node required")
         subprocess.run(["node", "test_vrm_optimization356.cjs"], cwd=ROOT, check=True, timeout=30)
         subprocess.run(["node", "test_asset_streaming358.cjs"], cwd=ROOT, check=True, timeout=30)
+        subprocess.run(["node", "test_world_streaming359.cjs"], cwd=ROOT, check=True, timeout=30)
 
     def test_performance_profiler(self):
         if not shutil.which("node"):
