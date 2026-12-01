@@ -19,5 +19,5 @@ assert.equal(move(m,1,0,.2,c),true);assert.equal(checked,first);assert.equal(m.x
 assert.equal(move(m,1,0,0,c),false);assert.equal(move(m,NaN,0,.2,c),false);assert.equal(calls,2);
 blocked=true;assert.equal(move(m,1,0,.2,c),false);assert.equal(m.x,.4);
 blocked=false;c.mobs.push({x:.6,z:0,hp:60});assert.equal(move(m,1,0,.2,c),false);assert.equal(m.x,.4);
-assert(html.includes("BUILD62='36.3-combat-ai'"));
-console.log('V36.3 distant diagnostic cadence, hero protection and collision scratch reuse PASS');
+assert(html.includes("BUILD62='36.4-fluid-motion'"));
+console.log('V36.4 distant diagnostic cadence, hero protection and collision scratch reuse PASS');
