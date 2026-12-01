@@ -1751,7 +1751,7 @@ let walkPhase62=0;const blend62=new WeakMap();
    const sprite=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,alphaTest:.12,depthWrite:true,toneMapped:false}));sprite.position.y=.9;sprite.scale.set(1.12,2,1);sprite.userData.target356=rt;retained356=true;return sprite;
   }finally{parent.add(root);root.position.copy(position);root.quaternion.copy(rotation);root.visible=visible;renderer.setRenderTarget(oldTarget);renderer.setClearColor(oldColor,oldAlpha);renderer.autoClear=oldAuto;if(!retained356)rt.dispose()}
  }
- function dropNPCImpostor356(q){if(!q.sprite108)return;const sprite=q.sprite108;q.sprite108=null;sprite.removeFromParent();sprite.material.dispose();sprite.userData.target356?.dispose();if(q.avatar108&&q.p.visible)q.avatar108.root.visible=true;}
+ function dropNPCImpostor356(q){if(!q.sprite108)return;const sprite=q.sprite108;q.sprite108=null;sprite.removeFromParent();sprite.material.dispose();sprite.userData.target356?.dispose();}
  function updateNPC107(x,z,dt){
   const rows=[...guideModels91,...citizens54],distances356=new Map(rows.map(q=>[q,Math.hypot(q.p.position.x-x,q.p.position.z-z)])),dist=q=>distances356.get(q);
   const budget139=actorBudget332();const detailed139=new Set(rows.filter(q=>q.p.visible&&dist(q)<=budget139.npcRig+(q.avatar108?.root.visible?2:0)).sort((a,b)=>dist(a)-dist(b)).slice(0,budget139.npcCount));
