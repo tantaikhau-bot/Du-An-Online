@@ -179,6 +179,12 @@ class BoundedServer(ThreadingHTTPServer):
  def process_request_thread(self,*args):
   try:super().process_request_thread(*args)
   finally:self.slots.release()
+PAGES_ORIGIN='https://tantaikhau-bot.github.io'
+
+def pages_route(path):
+ page=urlsplit(path).path
+ return page.startswith('/assets/') or page=='/healthz' or (page.startswith('/api/') and not page.startswith(('/api/admin','/api/payment/sandbox-webhook')))
+
 class Handler(BaseHTTPRequestHandler):
  timeout=15
  def send_response(self,code,message=None):
@@ -190,7 +196,19 @@ class Handler(BaseHTTPRequestHandler):
    except ValueError:pass
   return self.client_address[0]
 
+ def pages_request(self):
+  return self.headers.get('Origin')==PAGES_ORIGIN and pages_route(self.path)
+ def do_OPTIONS(self):
+  method=self.headers.get('Access-Control-Request-Method','').upper()
+  requested={x.strip().lower() for x in self.headers.get('Access-Control-Request-Headers','').split(',') if x.strip()}
+  if not self.pages_request() or method not in ('GET','HEAD','POST') or not requested<={'authorization','content-type'}:
+   return self.reply(403,{'error':'Origin hoặc phương thức không hợp lệ'})
+  self.send_response(204);self.send_header('Access-Control-Allow-Methods','GET, HEAD, POST, OPTIONS');self.send_header('Access-Control-Allow-Headers','Authorization, Content-Type');self.send_header('Access-Control-Max-Age','600');self.send_header('Content-Length','0');self.end_headers()
  def end_headers(self):
+  if pages_route(self.path):
+   self.send_header('Vary','Origin')
+   if self.pages_request():
+    self.send_header('Access-Control-Allow-Origin',PAGES_ORIGIN);self.send_header('Access-Control-Expose-Headers','Retry-After')
   self.send_header('X-Frame-Options','DENY');self.send_header('Referrer-Policy','no-referrer');self.send_header('X-Content-Type-Options','nosniff');super().end_headers()
  def reply(self,status,obj,cookie=None):
   b=json.dumps(obj,ensure_ascii=False).encode();self.send_response(status);self.send_header('Content-Type','application/json; charset=utf-8');self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('Content-Length',str(len(b)))
@@ -200,7 +218,11 @@ class Handler(BaseHTTPRequestHandler):
   if self.command!='HEAD':self.wfile.write(b)
  def cookie(self,t,age):return f'ww_session={t}; Path=/; HttpOnly; SameSite=Strict; Max-Age={age}'+('; Secure' if os.environ.get('WISH_SECURE')=='1' or (os.environ.get('RENDER')=='true' and os.environ.get('WISH_SECURE')!='0') else '')
  def session(self,c):
-  t=next((x.strip().split('=',1)[1] for x in self.headers.get('Cookie','').split(';') if x.strip().startswith('ww_session=')), '')
+  if self.pages_request():
+   auth=self.headers.get('Authorization','');t=auth[7:] if auth.startswith('Bearer ') else ''
+   if not re.fullmatch(r'[A-Za-z0-9_-]{43}',t):return None
+  else:
+   t=next((x.strip().split('=',1)[1] for x in self.headers.get('Cookie','').split(';') if x.strip().startswith('ww_session=')), '')
   return c.execute('SELECT u.*,s.token FROM users u JOIN sessions s ON u.id=s.uid WHERE s.token=? AND s.expiry>? AND u.id NOT IN (SELECT uid FROM blocked)',(tokenhash(t),int(time.time()))).fetchone()
  def do_HEAD(self):
   page=urlsplit(self.path).path
@@ -280,7 +302,8 @@ class Handler(BaseHTTPRequestHandler):
   self.reply(404,{'error':'Không tìm thấy'})
  def do_POST(self):
   try:
-   if self.headers.get('Sec-Fetch-Site','').lower()=='cross-site':return self.reply(403,{'error':'Không nhận yêu cầu từ website khác'})
+   if self.headers.get('Sec-Fetch-Site','').lower()=='cross-site' and not self.pages_request():return self.reply(403,{'error':'Không nhận yêu cầu từ website khác'})
+   if self.headers.get('Origin')==PAGES_ORIGIN and not self.pages_request():return self.reply(403,{'error':'Không hỗ trợ tuyến này từ Pages'})
    if self.headers.get_content_type()!='application/json':return self.reply(415,{'error':'Yêu cầu JSON'})
    lengths=self.headers.get_all('Content-Length') or []
    if self.headers.get('Transfer-Encoding') or len(lengths)!=1 or not re.fullmatch(r'[0-9]{1,9}',lengths[0]):return self.reply(400,{'error':'Độ dài dữ liệu không hợp lệ'})
@@ -308,7 +331,7 @@ class Handler(BaseHTTPRequestHandler):
       if not u or not hmac.compare_digest(actual,u['password']):return self.reply(401,{'error':'Sai tài khoản hoặc mật khẩu'})
       uid=u['id']
       if c.execute('SELECT 1 FROM blocked WHERE uid=?',(uid,)).fetchone():return self.reply(403,{'error':'Tài khoản bị khóa'})
-     t=secrets.token_urlsafe(32);c.execute('DELETE FROM sessions WHERE expiry<?',(int(time.time()),));c.execute('INSERT INTO sessions VALUES(?,?,?)',(tokenhash(t),uid,int(time.time())+86400));c.commit();return self.reply(200,{'ok':True},self.cookie(t,86400))
+     t=secrets.token_urlsafe(32);c.execute('DELETE FROM sessions WHERE expiry<?',(int(time.time()),));c.execute('INSERT INTO sessions VALUES(?,?,?)',(tokenhash(t),uid,int(time.time())+86400));c.commit();return self.reply(200,{'ok':True,'sessionToken':t}) if self.pages_request() else self.reply(200,{'ok':True},self.cookie(t,86400))
     u=self.session(c)
     if not u:return self.reply(401,{'error':'Cần đăng nhập'})
     if not runtime_guard.allow(u['id'],self.path):return self.reply(429,{'error':'Máy chủ giới hạn yêu cầu. Thử lại sau 60 giây.'})
