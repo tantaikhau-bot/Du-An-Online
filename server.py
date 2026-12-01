@@ -205,7 +205,11 @@ class Handler(BaseHTTPRequestHandler):
    return self.reply(403,{'error':'Origin hoặc phương thức không hợp lệ'})
   self.send_response(204);self.send_header('Access-Control-Allow-Methods','GET, HEAD, POST, OPTIONS');self.send_header('Access-Control-Allow-Headers','Authorization, Content-Type');self.send_header('Access-Control-Max-Age','600');self.send_header('Content-Length','0');self.end_headers()
  def end_headers(self):
-  if pages_route(self.path):
+  # Public binary assets are identical for all callers. Always emit CORS, even
+  # for same-origin cached responses and failures; authenticated APIs stay restricted.
+  if urlsplit(self.path).path.startswith('/assets/'):
+   self.send_header('Access-Control-Allow-Origin','*');self.send_header('Access-Control-Expose-Headers','Content-Encoding, Content-Length, Retry-After')
+  elif pages_route(self.path):
    self.send_header('Vary','Origin')
    if self.pages_request():
     self.send_header('Access-Control-Allow-Origin',PAGES_ORIGIN);self.send_header('Access-Control-Expose-Headers','Retry-After')
