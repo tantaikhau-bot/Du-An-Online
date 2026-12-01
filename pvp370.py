@@ -24,9 +24,10 @@ def opponents(c,uid,players,now):
  if not ids:return []
  return [dict(r) for r in c.execute('SELECT uid AS id,hp,kills FROM pvp370 WHERE seen>? AND hp>0 AND spawn<=? AND uid IN ('+','.join('?' for _ in ids)+')',(now-4,now,*ids))]
 
-def resolve(kind,guard,dodge):
+def resolve(kind,guard,dodge,charging=False):
  if dodge:return ('evaded',0)
  if kind=='focus' and guard:return ('parried',0)
+ if kind=='light' and charging:return ('armored',0)
  return ('hit', 32 if kind=='focus' else 17)
 
 def distance(a,b):
@@ -54,7 +55,7 @@ def action(c,uid,d,now):
  b=fighter(c,target,now) if target and target!=uid else None
  if not b or b['hp']<=0 or b['spawn']>now or together.blocked(c,uid,target) or distance(a,b)>(3.2 if kind=='focus' else 2.8):
   return 200,{'result':'miss','self':snapshot(c,uid,now)}
- outcome,damage=resolve(kind,b['guard']>now,b['dodge']>now)
+ outcome,damage=resolve(kind,b['guard']>now,b['dodge']>now,0<=now-b['charge']<=2 and b['charge']>0)
  if outcome=='parried':
   c.execute("UPDATE pvp370 SET stun=?,next=?,rev=rev+1,event='parried' WHERE uid=?",(now+.75,now+.75,uid))
   c.execute("UPDATE pvp370 SET guard=0,rev=rev+1,event='counter' WHERE uid=?",(target,))
