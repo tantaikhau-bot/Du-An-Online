@@ -98,6 +98,7 @@ class ReleaseTests(unittest.TestCase):
         subprocess.run(["node", "test_asset_streaming358.cjs"], cwd=ROOT, check=True, timeout=30)
         subprocess.run(["node", "test_world_streaming359.cjs"], cwd=ROOT, check=True, timeout=30)
         subprocess.run(["node", "test_frame_stability360.cjs"], cwd=ROOT, check=True, timeout=30)
+        subprocess.run(["node", "test_gpu_pooling361.cjs"], cwd=ROOT, check=True, timeout=30)
 
     def test_performance_profiler(self):
         if not shutil.which("node"):
