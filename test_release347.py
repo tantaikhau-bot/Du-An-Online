@@ -91,6 +91,11 @@ class ReleaseTests(unittest.TestCase):
                 self.assertEqual(h4.status, 200)
                 self.assertEqual(h4.wfile.getvalue(), b"")
 
+    def test_performance_profiler(self):
+        if not shutil.which("node"):
+            self.skipTest("Node required")
+        subprocess.run(["node", "test_performance_profiler354.cjs"], cwd=ROOT, check=True, timeout=30)
+
     def test_unknown_asset_denied(self):
         for path in ("/assets/not-allowed.js", "/assets/../server.py"):
             h = Handler()
