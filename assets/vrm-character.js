@@ -98,6 +98,17 @@
  }
  const remote='https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/beta/';
  let lib;
+ // V35.8: resolve the original asset directory on both Pages and Render.
+ const assetBase358=typeof document!=='undefined'&&document.currentScript?.src?new URL('.',document.currentScript.src).href:'/assets/';
+ function textureSize358(w,h,max){if(!Number.isFinite(w)||!Number.isFinite(h)||w<1||h<1||Math.max(w,h)<=max)return null;const scale=max/Math.max(w,h);return [Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale))];}
+ // Only optional mobile actors use smaller textures. Never modify the primary avatar.
+ function optimizeAmbientTextures358(root,max,makeCanvas=()=>document.createElement('canvas')){
+  const textures=new Set(),done=new Map();let resized=0,saved=0;
+  root.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material||[]))for(const t of Object.values(m||{}))if(t?.isTexture)textures.add(t);});
+  for(const t of textures){if(t.isCompressedTexture||t.isDataTexture||t.isVideoTexture||t.isRenderTargetTexture||t.isCubeTexture)continue;const im=t.image,key=t.source||t;if(done.has(key)){t.needsUpdate=true;continue;}const dims=textureSize358(im?.width,im?.height,max);if(!dims)continue;
+   try{const cv=makeCanvas();cv.width=dims[0];cv.height=dims[1];const ctx=cv.getContext('2d');if(!ctx)continue;ctx.drawImage(im,0,0,...dims);t.image=cv;t.needsUpdate=true;done.set(key,cv);resized++;saved+=(im.width*im.height-dims[0]*dims[1])*4*(t.generateMipmaps?4/3:1);}catch(e){/* preserve original texture on unsupported image types */}
+  }return {resized,estimatedBytesSaved:Math.round(saved)};
+ }
  // Bounded LRU of compressed source bytes. In-flight requests are deduplicated, never cancelled by eviction.
  function createBufferCache140(fetcher,maxBytes,maxEntries){
   const entries=new Map();
@@ -119,15 +130,15 @@
   const totalTimer=setTimeout(()=>abort('Vượt thời gian tải VRM'),totalMs);
   try{
    arm(headerMs);
-   const r=await fetcher('/assets/'+sources[kind]+'.vrm',{signal:controller.signal});
+   const r=await fetcher(assetBase358+sources[kind]+'.vrm',{signal:controller.signal});
    if(!r.ok){const e=Error('VRM HTTP '+r.status);e.status=r.status;throw e;}
    const size=Number(r.headers.get('Content-Length'));if(size>limit)throw Error('VRM size');
    arm(idleMs);let data;
    if(r.body?.getReader){
-    reader=r.body.getReader();const parts=[];let count=0;
-    while(true){const part=await reader.read();if(part.done)break;if(!part.value?.byteLength)continue;count+=part.value.byteLength;if(count>limit)throw Error('VRM size');parts.push(part.value);arm(idleMs);}
+    reader=r.body.getReader();const exact=Number.isSafeInteger(size)&&size>=20&&!r.headers.get('Content-Encoding');const direct=exact?new Uint8Array(size):null,parts=[];let count=0;
+    while(true){const part=await reader.read();if(part.done)break;if(!part.value?.byteLength)continue;const next=count+part.value.byteLength;if(next>limit||direct&&next>direct.length)throw Error('VRM size');if(direct)direct.set(part.value,count);else parts.push(part.value);count=next;arm(idleMs);}
     if(size>0&&!r.headers.get('Content-Encoding')&&count!==size)throw Error('VRM incomplete');
-    if(count<20)throw Error('VRM size');const joined=new Uint8Array(count);let offset=0;for(const chunk of parts){joined.set(chunk,offset);offset+=chunk.byteLength;}data=joined.buffer;
+    if(count<20)throw Error('VRM size');if(direct)data=direct.buffer;else{const joined=new Uint8Array(count);let offset=0;for(const chunk of parts){joined.set(chunk,offset);offset+=chunk.byteLength;}data=joined.buffer;}
    }else{arm(totalMs);data=await r.arrayBuffer();}
    if(data.byteLength<20||data.byteLength>limit)throw Error('VRM size');
    const view=new DataView(data);if(view.getUint32(0,true)!==0x46546c67||view.getUint32(4,true)!==2||view.getUint32(8,true)!==data.byteLength)throw Error('Invalid VRM GLB');
@@ -144,13 +155,15 @@
  function modelKey3524(p,original=false){return original?'original-'+p.id:p.source;}
  function load(T,kind,options={}){return (options.priority>=3?playerQueue3527:loadQueue335).enqueue(async()=>{if(kind.startsWith('original-')){const p=roster.find(q=>q.id===kind.slice(9));if(!p||typeof WWOriginal==='undefined')throw Error('Original model unavailable');const a=WWOriginal.build(T,p);try{WWFootIK.calibrateSoles(T,a)}catch{}return a}return loadWithFallback335(T,kind,options)},options.priority||0,options.valid||null);}
  function fallbackSources3527(kind){const list=kind.startsWith('female')?['female','female2','female3','female4']:['male','male2'];return Object.hasOwn(sources,kind)?[kind,...list.filter(x=>x!==kind)]:[];}
- async function loadWithFallback335(T,kind,options={}){let last;const candidates=fallbackSources3527(kind).slice(0,options.priority>=3?3:2);for(const source of candidates){if(options.valid&&!options.valid())throw Error('Avatar request obsolete');try{const a=await loadBase(T,source,!!options.experimentalShape);if(source!==kind)a.fallbackBase=kind;return a}catch(e){last=e;console.warn('VRM source unavailable',source,String(e?.message||e));}}throw last||Error('Unknown VRM source');}
- async function loadBase(T,kind,experimentalShape=false){
-  lib??=Promise.all([import('three/addons/loaders/GLTFLoader.js'),import('/assets/three-vrm.module.js').catch(()=>import('https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@2.1.2/lib/three-vrm.module.js'))]);
+ async function loadWithFallback335(T,kind,options={}){let last;const candidates=fallbackSources3527(kind).slice(0,options.priority>=3?3:2);for(const source of candidates){if(options.valid&&!options.valid())throw Error('Avatar request obsolete');try{const a=await loadBase(T,source,!!options.experimentalShape,options);if(source!==kind)a.fallbackBase=kind;return a}catch(e){if(options.valid&&!options.valid())throw Error('Avatar request obsolete');last=e;console.warn('VRM source unavailable',source,String(e?.message||e));}}throw last||Error('Unknown VRM source');}
+ async function loadBase(T,kind,experimentalShape=false,options={}){
+  lib??=Promise.all([import('three/addons/loaders/GLTFLoader.js'),import(assetBase358+'three-vrm.module.js').catch(()=>import('https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@2.1.2/lib/three-vrm.module.js'))]);
   let modules;try{modules=await lib}catch(e){lib=null;throw e}const [{GLTFLoader},{VRMLoaderPlugin,VRMUtils}]=modules;
   const loader=new GLTFLoader();loader.register(parser=>new VRMLoaderPlugin(parser));
   let gltf;
-  gltf=await loader.parseAsync(await modelBuffer(kind),'/assets/');
+  const bytes=await modelBuffer(kind);if(options.valid&&!options.valid())throw Error('Avatar request obsolete');
+  gltf=await loader.parseAsync(bytes,assetBase358);
+  if(options.valid&&!options.valid()){if(gltf.scene)VRMUtils.deepDispose(gltf.scene);throw Error('Avatar request obsolete');}
   const vrm=gltf.userData.vrm;if(!vrm?.humanoid){if(gltf.scene)VRMUtils.deepDispose(gltf.scene);throw Error('Invalid VRM')}
   VRMUtils.rotateVRM0(vrm);VRMUtils.removeUnnecessaryVertices(vrm.scene);VRMUtils.removeUnnecessaryJoints(vrm.scene);
   vrm.humanoid.update();vrm.scene.updateMatrixWorld(true);const box=new T.Box3().setFromObject(vrm.scene,true),size=box.getSize(new T.Vector3());if(!Number.isFinite(size.y)||size.y<.5||size.y>5){VRMUtils.deepDispose(vrm.scene);throw Error('Invalid avatar scale')}
@@ -165,6 +178,7 @@
   for(const side of ['left','right']){const foot=vrm.humanoid.getRawBoneNode(side+'Foot'),toe=vrm.humanoid.getRawBoneNode(side+'Toes');if(foot&&toe){const d=root.worldToLocal(toe.getWorldPosition(new T.Vector3())).sub(root.worldToLocal(foot.getWorldPosition(new T.Vector3())));d.y=0;if(d.length()>.015){modelForward=d.normalize();break}}}
   const soleHeight=Object.fromEntries(['left','right'].map(side=>{let n=vrm.humanoid.getRawBoneNode(side+'Foot');return [side,n?Math.max(.015,Math.min(.24,n.getWorldPosition(new T.Vector3()).y)):.06]}));
   const a={root,vrm,kind,phase:0,weight:0,elapsed:0,baseScale:root.scale.x,colors,armDown,legSign,modelForward,motionProfile:kind.startsWith('female')?'f1':'m1',motion:WWMotion.newState(),hipsRest:vrm.humanoid.getNormalizedBoneNode('hips')?.position.clone(),springReady:false,T,dispose:()=>VRMUtils.deepDispose(vrm.scene),soleHeight};
+  if(mobile140&&options.priority===0)a.textureAudit358=optimizeAmbientTextures358(vrm.scene,1024);
   a.experimentalShape3527=experimentalShape;if(experimentalShape)captureShape3523(T,a);try{WWFootIK.calibrateSoles(T,a)}catch(e){console.warn('Sole calibration fallback',e);a.soleSamples=null}return a;
  }
  // V16.3: normalized VRM finger joints, independent per hand with eased transitions.
@@ -744,5 +758,5 @@
   if(measure140&&mode==='idle'&&a.weight<.05&&!WWMotion.phaseOf(j)){vrm.scene.updateMatrixWorld(true);const h=vrm.humanoid.getRawBoneNode('head'),l=vrm.humanoid.getRawBoneNode('leftHand'),r=vrm.humanoid.getRawBoneNode('rightHand'),ls=vrm.humanoid.getRawBoneNode('leftUpperArm'),rs=vrm.humanoid.getRawBoneNode('rightUpperArm');if(h&&l&&r&&ls&&rs){const hy=h.matrixWorld.elements[13];a.handsBelowHead=l.matrixWorld.elements[13]<hy&&r.matrixWorld.elements[13]<hy;a.handsDown=l.matrixWorld.elements[13]<ls.matrixWorld.elements[13]&&r.matrixWorld.elements[13]<rs.matrixWorld.elements[13]}}
  }
  function release(a){if(!a||a.released335)return;a.released335=true;try{if(a.spring316?.active)springMotion316(a,{},false)}catch{}try{if(typeof WWIdentity!=='undefined')WWIdentity.clear(a)}finally{a.root.removeFromParent();try{a.dispose?.()}finally{a.contacts={};a.combatFilter308=null;a.dispose=null;}}}
- const api={ambientFingerStep356,combatFace3536,defense3535,travelCarry3535,carryStyles3535,signatureReady3534,signature3534,signaturePose3534,signatureBody3534,gesture3533,gripContact3533,recovery3532,carryPath3531,carryMotion3531,relaxedReady3531,fallbackSources3527,flow3526,transition3526,sheathPath3526,modelKey3524,bodyShapes3523,shapePoint3523,stanceSpread3523,carry3523,readyWeight359,comboEnvelope353,idleStance352,appearance342,materialRole342,materialPolicy342,snapshotMaterial342,finishMaterial342,expression341,kineticFrame341,idleCombat341,smoothKey339,blendRate339,ultimate338,ultimateFrame338,ultimatePath338,createLoadQueue335,loadQueueStats335:()=>({...loadQueue335.stats(),player:playerQueue3527.stats()}),dodgePose334,weaponKeyframe321,clips321,actionFootwork320,boundedFootwork320,danceProfiles320,combatBody320,combatGrip312,fingerTargets163,fingerResponse251,setupFingers163,animateFingers163,load,animate,sources,roster,preset,applyPreset,release,heightFactor,createBufferCache140,bufferStats140:()=>buffers.stats()};if(typeof module!=='undefined')module.exports=api;else window.WWVRM=api;
+ const api={fetchVRM3551,textureSize358,optimizeAmbientTextures358,ambientFingerStep356,combatFace3536,defense3535,travelCarry3535,carryStyles3535,signatureReady3534,signature3534,signaturePose3534,signatureBody3534,gesture3533,gripContact3533,recovery3532,carryPath3531,carryMotion3531,relaxedReady3531,fallbackSources3527,flow3526,transition3526,sheathPath3526,modelKey3524,bodyShapes3523,shapePoint3523,stanceSpread3523,carry3523,readyWeight359,comboEnvelope353,idleStance352,appearance342,materialRole342,materialPolicy342,snapshotMaterial342,finishMaterial342,expression341,kineticFrame341,idleCombat341,smoothKey339,blendRate339,ultimate338,ultimateFrame338,ultimatePath338,createLoadQueue335,loadQueueStats335:()=>({...loadQueue335.stats(),player:playerQueue3527.stats()}),dodgePose334,weaponKeyframe321,clips321,actionFootwork320,boundedFootwork320,danceProfiles320,combatBody320,combatGrip312,fingerTargets163,fingerResponse251,setupFingers163,animateFingers163,load,animate,sources,roster,preset,applyPreset,release,heightFactor,createBufferCache140,bufferStats140:()=>buffers.stats()};if(typeof module!=='undefined')module.exports=api;else window.WWVRM=api;
 })();
