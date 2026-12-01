@@ -104,6 +104,38 @@ class PvPTests(unittest.TestCase):
   self.act('b','guard',104.3)
   self.assertEqual(self.act('a','focus',104.4,'b')[1]['result'],'parried')
   self.assertEqual(self.act('b','light',104.55,'a')[1]['result'],'hit')
+ def test_weapon_profiles_and_combo_pose(self):
+  self.beat(104)
+  p.heartbeat(self.c,'a',True,104,'m3',0);self.c.commit()
+  r=self.act('a','light',104,'b')[1]
+  self.assertEqual((r['damage'],r['attack373']['weapon'],r['attack373']['combo']),(14,'dual',0))
+  r=self.act('a','light',104.4,'b')[1]
+  self.assertEqual(r['attack373']['combo'],1)
+  row=p.peer_poses371(self.c,[{'id':'a'}],104.4)[0]
+  self.assertEqual((row['weapon'],row['combo'],row['air']),('dual',1,0))
+  self.act('a','light',104.8,'')
+  self.assertEqual(self.act('a','light',105.2,'b')[1]['attack373']['combo'],0)
+ def test_air_chain_requires_jump_and_stops_after_three(self):
+  self.beat(104)
+  def air(t):
+   code,r=p.action(self.c,'a',{'kind':'light','target':'b','air':True,'damage':999},t)
+   self.c.commit() if code==200 else self.c.rollback()
+   return code,r
+  self.assertEqual(air(104)[1]['attack373']['air'],0)
+  p.heartbeat(self.c,'a',True,104.5,'m1',.7);self.c.commit()
+  self.assertEqual(air(104.5)[1]['attack373']['air'],1)
+  self.assertEqual(p.snapshot(self.c,'b',104.5)['event'],'launch')
+  self.assertEqual(air(105)[1]['attack373']['air'],2)
+  self.assertEqual(air(105.5)[1]['attack373']['air'],3)
+  self.assertEqual(air(106)[1]['attack373']['air'],0)
+  self.assertEqual(air(106.5)[1]['attack373']['air'],0)
+ def test_ranged_profile_cannot_focus_or_air(self):
+  self.beat(104,210)
+  p.heartbeat(self.c,'a',True,104,'m7',.8);self.c.commit()
+  self.assertEqual(self.act('a','focus_start',104)[0],409)
+  code,r=p.action(self.c,'a',{'kind':'light','target':'b','air':True},104)
+  self.c.commit()
+  self.assertEqual((code,r['damage'],r['attack373']['air']),(200,13,0))
  def test_range_dodge_block_and_optout(self):
   self.beat(104,350);self.assertEqual(self.act('a','light',104,'b')[1]['result'],'miss')
   self.beat(105);self.act('b','dodge',105);self.assertEqual(self.act('a','light',105.1,'b')[1]['result'],'evaded')
