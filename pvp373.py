@@ -8,7 +8,7 @@ WEAPONS={'sword':(17,2.8,.40),'great':(21,3.2,.57),'dual':(14,2.8,.34),'bow':(13
 MELEE={'sword','great','dual'}
 
 def init(c):
- c.execute("CREATE TABLE IF NOT EXISTS pvp373_combo(uid TEXT PRIMARY KEY,preset TEXT NOT NULL,jump REAL NOT NULL DEFAULT 0,step INTEGER NOT NULL DEFAULT -1,last REAL NOT NULL DEFAULT 0,target TEXT NOT NULL DEFAULT '',air INTEGER NOT NULL DEFAULT 0,serial INTEGER NOT NULL DEFAULT 0)")
+ c.execute("CREATE TABLE IF NOT EXISTS pvp373_combo(uid TEXT PRIMARY KEY,preset TEXT NOT NULL,jump REAL NOT NULL DEFAULT 0,step INTEGER NOT NULL DEFAULT -1,last REAL NOT NULL DEFAULT 0,target TEXT NOT NULL DEFAULT '',air INTEGER NOT NULL DEFAULT 0,air_used INTEGER NOT NULL DEFAULT 0,serial INTEGER NOT NULL DEFAULT 0)")
  c.execute("CREATE TABLE IF NOT EXISTS pvp373_pose(uid TEXT PRIMARY KEY,rev INTEGER NOT NULL,weapon TEXT NOT NULL,combo INTEGER NOT NULL,air INTEGER NOT NULL)")
 
 def heartbeat(c,uid,enabled,preset,jump,serial):
@@ -22,7 +22,7 @@ def heartbeat(c,uid,enabled,preset,jump,serial):
  if old and (old['preset']!=preset or old['serial']!=serial):
   c.execute('DELETE FROM pvp373_combo WHERE uid=?',(uid,))
   c.execute('DELETE FROM pvp373_pose WHERE uid=?',(uid,))
- c.execute('INSERT INTO pvp373_combo(uid,preset,jump,serial) VALUES(?,?,?,?) ON CONFLICT(uid) DO UPDATE SET jump=excluded.jump',(uid,preset,jump,serial))
+ c.execute('INSERT INTO pvp373_combo(uid,preset,jump,serial) VALUES(?,?,?,?) ON CONFLICT(uid) DO UPDATE SET jump=excluded.jump,air_used=CASE WHEN excluded.jump<=.08 THEN 0 ELSE pvp373_combo.air_used END',(uid,preset,jump,serial))
 
 def profile(c,uid):
  row=c.execute('SELECT * FROM pvp373_combo WHERE uid=?',(uid,)).fetchone()
@@ -35,23 +35,19 @@ def plan(c,uid,target,now,air_requested):
  row,weapon,forms,damage,reach,cd=profile(c,uid)
  chain=bool(row and target and row['target']==target and 0<=now-row['last']<=1.5)
  air=0
- if air_requested and weapon in MELEE and row and row['jump']>.08:
-  if chain and row['air']==3:
-   air=0
-  elif chain and row['air'] in (1,2):
-   air=row['air']+1
-  else:
-   air=1
+ if air_requested and weapon in MELEE and row and row['jump']>.08 and row['air_used']<3:
+  if row['air_used']==0:air=1
+  elif chain and row['air']==row['air_used']:air=row['air_used']+1
  step=(row['step']+1)%len(forms) if chain and not row['air'] and not air else 0
  pose=[3,1,4][air-1] if air else forms[step]
  bonus=(2 if step==len(forms)-1 else 0) if not air else (-2,0,3)[air-1]
- return {'weapon':weapon,'step':step,'combo':pose,'air':air,'damage':damage+bonus,'range':reach,'cd':cd}
+ return {'weapon':weapon,'step':step,'combo':pose,'air':air,'damage':damage+bonus,'range':reach,'cd':min(cd,.28) if air else cd}
 
 def reset(c,uid):
  c.execute("UPDATE pvp373_combo SET step=-1,last=0,target='',air=0 WHERE uid=?",(uid,))
 
 def commit_hit(c,uid,target,now,attack):
- c.execute('UPDATE pvp373_combo SET step=?,last=?,target=?,air=? WHERE uid=?',(attack['step'],now,target,attack['air'],uid))
+ c.execute('UPDATE pvp373_combo SET step=?,last=?,target=?,air=?,air_used=MAX(air_used,?) WHERE uid=?',(attack['step'],now,target,attack['air'],attack['air'],uid))
 
 def pose(c,uid,rev,attack):
  c.execute('INSERT INTO pvp373_pose VALUES(?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET rev=excluded.rev,weapon=excluded.weapon,combo=excluded.combo,air=excluded.air',(uid,rev,attack['weapon'],attack['combo'],attack['air']))

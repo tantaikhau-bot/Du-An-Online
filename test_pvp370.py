@@ -128,6 +128,7 @@ class PvPTests(unittest.TestCase):
   self.assertEqual(air(105)[1]['attack373']['air'],2)
   self.assertEqual(air(105.5)[1]['attack373']['air'],3)
   self.assertEqual(air(106)[1]['attack373']['air'],0)
+  self.assertEqual(air(106.5)[1]['attack373']['air'],0)
  def test_ranged_profile_cannot_focus_or_air(self):
   self.beat(104,210)
   p.heartbeat(self.c,'a',True,104,'m7',.8);self.c.commit()
