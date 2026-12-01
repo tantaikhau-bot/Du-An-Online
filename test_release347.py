@@ -71,7 +71,7 @@ class ReleaseTests(unittest.TestCase):
                 serve_static(h, ROOT, path)
                 self.assertEqual(h.status, 200)
                 self.assertIn("javascript", h.response_headers["Content-Type"])
-                self.assertEqual(urlsplit(src).query, 'v=3536')
+                self.assertEqual(urlsplit(src).query, 'v=3580' if name == 'vrm-character.js' else 'v=3536')
                 self.assertEqual(h.response_headers['Cache-Control'], 'public, no-cache')
                 self.assertEqual(h.wfile.getvalue(), (ROOT / "assets" / name).read_bytes())
                 h2 = Handler({"If-None-Match": h.response_headers["ETag"]})
@@ -95,6 +95,7 @@ class ReleaseTests(unittest.TestCase):
         if not shutil.which("node"):
             self.skipTest("Node required")
         subprocess.run(["node", "test_vrm_optimization356.cjs"], cwd=ROOT, check=True, timeout=30)
+        subprocess.run(["node", "test_asset_streaming358.cjs"], cwd=ROOT, check=True, timeout=30)
 
     def test_performance_profiler(self):
         if not shutil.which("node"):
