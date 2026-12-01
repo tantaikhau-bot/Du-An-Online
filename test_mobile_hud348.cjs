@@ -29,5 +29,18 @@ const buttons = skills.map(([n,slot])=>'<button class="ww291-skill '+({jump:'ww2
    console.log('HUD geometry PASS',width,height);
   }finally{await page.close()}
  }
+ // Desktop regression: the real R8 HUD must not overlap the old training row.
+ const desktopHUD=fs.readFileSync('index.html','utf8').match(/r8\.innerHTML='([^']+)';actionHUD383\.append\(r8\)/)[1];
+ for(const [width,height] of [[1024,768],[1366,768],[1920,1080]]){
+  const page=await browser.newPage({viewport:{width,height},hasTouch:false});
+  try{
+   await page.setContent('<!doctype html><html><head>'+css+'</head><body class="immersive44"><div class="stage ww293-combat-active ww318-combat ww292-combat-ready" style="position:relative;width:100vw;height:100vh"><div class="next-world action-view383" style="position:absolute;inset:0"><div class="ww290-training-actions">'+buttons+'</div><div class="action-hud383"><div class="r8-hud">'+desktopHUD+'</div></div></div></div></body></html>');
+   assert.equal(await page.locator('.ww290-training-actions').isVisible(),false,'old row visible '+width);
+   const bounds=await page.locator('.r8-left,.r8-center,.r8-weapon').evaluateAll(els=>els.map(e=>{const r=e.getBoundingClientRect();return {name:e.className,x:r.x,y:r.y,w:r.width,h:r.height}}));
+   for(const a of bounds)assert(a.w>0&&a.h>0&&a.x>=-.5&&a.x+a.w<=width+.5&&a.y>=-.5&&a.y+a.h<=height+.5,JSON.stringify(a));
+   for(let i=0;i<bounds.length;i++)for(let j=i+1;j<bounds.length;j++){const a=bounds[i],b=bounds[j];assert(Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)<=.5||Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)<=.5,'Desktop overlap '+JSON.stringify({width,a,b}));}
+   console.log('Desktop HUD geometry PASS',width,height);
+  }finally{await page.close()}
+ }
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
