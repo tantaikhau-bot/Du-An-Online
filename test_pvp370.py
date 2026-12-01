@@ -38,6 +38,37 @@ class PvPTests(unittest.TestCase):
   self.assertEqual(self.act('b','guard',104.6)[1]['result'],'guard')
   self.assertEqual(self.act('a','focus',104.7,'b')[1]['result'],'parried')
   self.assertEqual(self.act('a','light',104.8,'b')[0],409)
+ def test_remote_pose_revision_and_expiry(self):
+  self.beat(104)
+  self.assertEqual(self.act('a','light',104,'b')[0],200)
+  rows={r['id']:r for r in p.peer_poses371(self.c,[{'id':'a'},{'id':'b'}],104.1)}
+  self.assertEqual(rows['a']['pose'],'light')
+  self.assertEqual(rows['b']['pose'],'hurt')
+  self.assertEqual(rows['b']['hp'],83)
+  self.assertEqual(rows['a']['pose_ms'],104000)
+  self.assertEqual(self.act('a','light',104.1,'b')[0],409)
+  self.assertEqual(p.peer_poses371(self.c,[{'id':'a'}],104.2)[0]['rev'],rows['a']['rev'])
+  self.beat(107)
+  self.assertEqual(p.peer_poses371(self.c,[{'id':'a'}],107)[0]['pose'],'')
+  self.assertEqual(p.peer_poses371(self.c,[{'id':'a','vehicle':'horse'}],107),[])
+  self.beat(108,enabled=False)
+  self.assertEqual(p.peer_poses371(self.c,[{'id':'a'}],108),[])
+ def test_remote_pose_defense_and_respawn(self):
+  self.beat(104)
+  self.assertEqual(self.act('a','focus_start',104)[0],200)
+  self.assertEqual(p.peer_poses371(self.c,[{'id':'a'}],104.1)[0]['pose'],'focus_start')
+  self.assertEqual(self.act('b','guard',104.6)[0],200)
+  self.assertEqual(self.act('a','focus',104.7,'b')[1]['result'],'parried')
+  rows={r['id']:r for r in p.peer_poses371(self.c,[{'id':'a'},{'id':'b'}],104.8)}
+  self.assertEqual(rows['a']['pose'],'stagger')
+  self.assertEqual(rows['b']['pose'],'counter')
+  self.beat(106)
+  for t in [106,106.5,107,107.5,108,108.5]:self.assertEqual(self.act('b','light',t,'a')[0],200)
+  row=p.peer_poses371(self.c,[{'id':'a'}],108.5)[0]
+  self.assertEqual((row['hp'],row['pose']),(0,'down'))
+  self.beat(114)
+  row=p.peer_poses371(self.c,[{'id':'a'}],114)[0]
+  self.assertEqual((row['hp'],row['pose'],row['serial']),(100,'',1))
  def test_range_dodge_block_and_optout(self):
   self.beat(104,350);self.assertEqual(self.act('a','light',104,'b')[1]['result'],'miss')
   self.beat(105);self.act('b','dodge',105);self.assertEqual(self.act('a','light',105.1,'b')[1]['result'],'evaded')

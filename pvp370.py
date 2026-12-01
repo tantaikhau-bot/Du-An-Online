@@ -6,9 +6,13 @@ import together
 def init(c):
  c.execute("""CREATE TABLE IF NOT EXISTS pvp370(uid TEXT PRIMARY KEY,hp INTEGER NOT NULL DEFAULT 100,kills INTEGER NOT NULL DEFAULT 0,death REAL NOT NULL DEFAULT 0,spawn REAL NOT NULL DEFAULT 0,seen REAL NOT NULL DEFAULT 0,next REAL NOT NULL DEFAULT 0,guard REAL NOT NULL DEFAULT 0,dodge REAL NOT NULL DEFAULT 0,stun REAL NOT NULL DEFAULT 0,rev INTEGER NOT NULL DEFAULT 0,event TEXT NOT NULL DEFAULT '',serial INTEGER NOT NULL DEFAULT 0,charge REAL NOT NULL DEFAULT 0)""")
 
+ # V37.1 visual state is separate from persistent HP and saves.
+ c.execute("CREATE TABLE IF NOT EXISTS pvp371_pose(uid TEXT PRIMARY KEY,rev INTEGER NOT NULL,kind TEXT NOT NULL,at REAL NOT NULL)")
+ 
 def heartbeat(c,uid,enabled,now):
  if not enabled:
   c.execute('UPDATE pvp370 SET seen=0,guard=0,dodge=0,charge=0 WHERE uid=? AND seen!=0',(uid,))
+  c.execute('DELETE FROM pvp371_pose WHERE uid=?',(uid,))
   return
  c.execute('INSERT OR IGNORE INTO pvp370(uid,spawn,seen) VALUES(?,?,?)',(uid,now+3,now))
  c.execute("UPDATE pvp370 SET hp=100,death=0,spawn=?,guard=0,dodge=0,stun=0,next=0,charge=0,rev=rev+1,serial=serial+1,event='respawn' WHERE uid=? AND hp=0 AND death<=?",(now+3,uid,now))
@@ -36,7 +40,7 @@ def distance(a,b):
 def fighter(c,uid,now):
  return c.execute("""SELECT f.*,p.x,p.y FROM pvp370 f JOIN presence p ON p.uid=f.uid LEFT JOIN vehicle88 v ON v.uid=f.uid WHERE f.uid=? AND f.seen>? AND p.seen>? AND p.area=0 AND (v.kind IS NULL OR v.kind='') AND f.uid NOT IN (SELECT uid FROM blocked)""",(uid,now-4,now-4)).fetchone()
 
-def action(c,uid,d,now):
+def _action370(c,uid,d,now):
  kind=d.get('kind')
  if not isinstance(kind,str) or kind not in ('light','focus_start','focus','guard','dodge'):return 400,{'error':'Đòn đánh không hợp lệ'}
  target=d.get('target','')
@@ -64,6 +68,34 @@ def action(c,uid,d,now):
   c.execute('UPDATE pvp370 SET hp=?,death=?,guard=0,charge=0,rev=rev+1,event=? WHERE uid=?',(hp,now+5 if hp==0 else 0,'down' if hp==0 else 'hurt',target))
   if hp==0:c.execute("UPDATE pvp370 SET kills=kills+1,rev=rev+1,event='kill' WHERE uid=?",(uid,))
  return 200,{'result':outcome,'damage':damage,'self':snapshot(c,uid,now)}
+
+def mark_pose371(c,uid,kind,now):
+ c.execute("INSERT INTO pvp371_pose(uid,rev,kind,at) SELECT uid,rev,?,? FROM pvp370 WHERE uid=? ON CONFLICT(uid) DO UPDATE SET rev=excluded.rev,kind=excluded.kind,at=excluded.at",(kind,now,uid))
+
+def action(c,uid,d,now):
+ code,result=_action370(c,uid,d,now)
+ if code!=200:return code,result
+ kind=d['kind']
+ outcome=result['result']
+ mark_pose371(c,uid,'stagger' if outcome=='parried' else kind,now)
+ target=d.get('target','')
+ if outcome=='parried':
+  mark_pose371(c,target,'counter',now)
+ elif outcome=='hit':
+  victim=snapshot(c,target,now)
+  if victim:mark_pose371(c,target,'down' if victim['hp']==0 else 'hurt',now)
+ return code,result
+
+def peer_poses371(c,players,now):
+ # Only peers from the already visibility/block-filtered roster, including fallen fighters.
+ ids=[p['id'] for p in players[:100] if not p.get('vehicle')]
+ if not ids:return []
+ sql="""SELECT f.uid AS id,f.hp,f.rev,f.serial,f.spawn,f.death,
+ CASE WHEN m.rev=f.rev AND m.at>? THEN m.kind ELSE '' END AS pose,
+ CASE WHEN m.rev=f.rev AND m.at>? THEN CAST(m.at*1000 AS INTEGER) ELSE 0 END AS pose_ms
+ FROM pvp370 f LEFT JOIN pvp371_pose m ON m.uid=f.uid
+ WHERE f.seen>? AND f.uid IN ("""+','.join('?' for _ in ids)+')'
+ return [dict(r) for r in c.execute(sql,(now-2.5,now-2.5,now-4,*ids))]
 
 def handle(h,c,u,d):
  if h.path!='/api/pvp/action':return h.reply(404,{'error':'Không tìm thấy'})
