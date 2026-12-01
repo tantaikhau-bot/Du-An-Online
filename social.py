@@ -2,6 +2,7 @@ import pvp370
 import time, math, sqlite3, together, guild, adventure
 
 def init(c):
+ pvp370.init(c)
  adventure.init(c)
  c.execute('CREATE TABLE IF NOT EXISTS combat_cd303(uid TEXT NOT NULL,kind TEXT NOT NULL,created REAL NOT NULL,PRIMARY KEY(uid,kind))')
  c.execute('CREATE TABLE IF NOT EXISTS combat_fx298(uid TEXT PRIMARY KEY,seq TEXT NOT NULL,kind TEXT NOT NULL,x REAL NOT NULL,y REAL NOT NULL,heading REAL NOT NULL,created REAL NOT NULL)')
