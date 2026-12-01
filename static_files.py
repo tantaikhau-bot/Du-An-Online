@@ -7,6 +7,7 @@ FILES={'arsenal311.glb':'model/gltf-binary','leafy_grass.jpg':'image/jpeg','spir
 # Explicit local feature assets, not a wildcard path permission.
 FILES.update({name: 'text/javascript; charset=utf-8' for name in ["ww346-notices.js","ww346-wallet.js","ww346-cosmetics.js","ww346-housing.js","ww346-visits.js","ww346-festival.js","ww346-sharing.js","ww346-royal.js","ww346-navigation.js","ww346-hud.js","ww346-save-recovery.js","ww346-character-studio.js","ww346-together.js","ww346-groups.js"]})
 FILES['performance-profiler354.js']='text/javascript; charset=utf-8'
+FILES['world-batch355.js']='text/javascript; charset=utf-8'
 VRM='https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/beta/'
 UPSTREAM={
  'leafy_grass.jpg':('https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/leafy_grass/leafy_grass_diff_1k.jpg',None),
