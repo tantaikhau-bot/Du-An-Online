@@ -3247,7 +3247,7 @@ let walkPhase62=0;const blend62=new WeakMap();
  function particlePose357(batch,index,x,y,z,rx,ry,rz,sx,sy,sz){
   const p=batch.pose;p.position.set(x,y,z);p.rotation.set(rx,ry,rz);p.scale.set(sx,sy,sz);p.updateMatrix();batch.mesh.setMatrixAt(index,p.matrix);
  }
- function particleCount357(batch,count,opacity){batch.mesh.count=count;batch.mesh.visible=count>0;if(count){batch.mesh.material.opacity=opacity;batch.mesh.instanceMatrix.needsUpdate=true;}}
+ function particleCount357(batch,count,opacity){count=Math.max(0,Math.min(batch.capacity,count|0));batch.mesh.count=count;batch.mesh.visible=count>0;if(count){batch.mesh.material.opacity=opacity;batch.mesh.instanceMatrix.needsUpdate=true;}}
  function ensureGroundPool3537(){
   if(!groundFX302.slots){
    const diskGeo=new T.CircleGeometry(1,24),ringGeo=new T.RingGeometry(.82,1,32),shardGeo=new T.OctahedronGeometry(1,0);
@@ -3345,7 +3345,7 @@ let walkPhase62=0;const blend62=new WeakMap();
   // Primary FX and the dodge effect are independent; fallback nodes were hidden at entry.
  }
  function showDamage293(o,damage,now,finisher,label=''){const c=combat290,p=c.popups.reduce((a,b)=>a.start<=b.start?a:b);p.start=now;p.x=o.x;p.z=o.z;p.y=visibleGround1153(o.x,o.z)+(o.boss?3.8:1.2)+(!o.boss&&now<(o.airEnd323||0)?(o.airPeak323||0)*.45:0);p.el.textContent=label?label+' '+damage:String(damage);p.el.classList.toggle('finisher',finisher);p.el.hidden=false}
- const screen293=new T.Vector3();function drawDamage293(now){const c=combat290;if(!c.popups.length)return;let w=0,h=0,measured=false;for(const p of c.popups){const age=(now-p.start)/850;if(!c.enabled||c.actions.hidden||age<0||age>=1){if(!p.el.hidden)p.el.hidden=true;continue}if(!measured){w=renderW71||host.clientWidth;h=renderH71||host.clientHeight;measured=true;}screen293.set(p.x,p.y+age*.65,p.z).project(camera);if(screen293.z<-1||screen293.z>1||Math.abs(screen293.x)>1||Math.abs(screen293.y)>1){p.el.hidden=true;continue}p.el.hidden=false;p.el.style.transform='translate('+((screen293.x*.5+.5)*w)+'px,'+((.5-screen293.y*.5)*h)+'px) translate(-50%,-50%)';p.el.style.opacity=String(Math.min(1,(1-age)*2.8))}}
+ const screen293=new T.Vector3();function drawDamage293(now){const c=combat290;if(!c.popups.length)return;let w=0,h=0,measured=false;for(const p of c.popups){const age=(now-p.start)/850;if(!c.enabled||c.actions.hidden||age<0||age>=1){if(!p.el.hidden)p.el.hidden=true;continue}if(!measured){w=renderW71||host.clientWidth;h=renderH71||host.clientHeight;measured=true;}screen293.set(p.x,p.y+age*.65,p.z).project(camera);if(screen293.z<-1||screen293.z>1||Math.abs(screen293.x)>1||Math.abs(screen293.y)>1){p.el.hidden=true;continue}if(p.el.hidden)p.el.hidden=false;const px=Math.round((screen293.x*.5+.5)*w),py=Math.round((.5-screen293.y*.5)*h),alpha=Math.round(Math.min(1,(1-age)*2.8)*100)/100;if(p.px357!==px||p.py357!==py){p.px357=px;p.py357=py;p.el.style.transform='translate('+px+'px,'+py+'px) translate(-50%,-50%)'}if(p.alpha357!==alpha){p.alpha357=alpha;p.el.style.opacity=String(alpha)}}}
  const weaponVec291=new T.Vector3(),weaponDir291=new T.Vector3(),weaponUp291=new T.Vector3(0,1,0);
  // V33.6: faceted fantasy weapon silhouettes with shared physically based materials.
  function initWeapons303(sword,metal,gold,grip){
@@ -3589,8 +3589,8 @@ let walkPhase62=0;const blend62=new WeakMap();
    const pos=saveToWorld(player);if((c.site&&Math.hypot(pos.x-c.site.x,pos.z-c.site.z)<14)||bossNear295(pos.x,pos.z,16)){w.pending=false;return;}
    // Isolated scene: never make real FX visible or render an extra frame.
    let warmScene,proxy;
-   const finish=(ok,error)=>{if(warmScene&&proxy)warmScene.remove(proxy);if(w!==shaderWarm3544)return;w.pending=false;w.done.add(source.material);report59.combatShader3544={status:ok?'prepared':'compile-failed',prepared:w.done.size,lastError:error?String(error?.message||error).slice(0,150):null};if(!ok)w.failed=true;};
-   try{warmScene=new T.Scene();warmScene.fog=scene.fog;proxy=source.clone(false);proxy.visible=true;proxy.frustumCulled=false;warmScene.add(proxy);Promise.resolve(renderer.compileAsync(warmScene,camera,scene)).then(()=>finish(true),e=>finish(false,e));}catch(e){finish(false,e);}
+   const finish=(ok,error)=>{if(warmScene&&proxy){warmScene.remove(proxy);if(proxy.isInstancedMesh)proxy.dispose();}if(w!==shaderWarm3544)return;w.pending=false;w.done.add(source.material);report59.combatShader3544={status:ok?'prepared':'compile-failed',prepared:w.done.size,lastError:error?String(error?.message||error).slice(0,150):null};if(!ok)w.failed=true;};
+   try{warmScene=new T.Scene();warmScene.fog=scene.fog;proxy=source.clone(false);proxy.visible=true;proxy.frustumCulled=false;if(proxy.isInstancedMesh){proxy.count=1;proxy.setMatrixAt(0,new T.Matrix4());}warmScene.add(proxy);Promise.resolve(renderer.compileAsync(warmScene,camera,scene)).then(()=>finish(true),e=>finish(false,e));}catch(e){finish(false,e);}
   });
  }
  function tickCombat290(x,z,dt,now){
