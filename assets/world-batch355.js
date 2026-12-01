@@ -6,13 +6,14 @@
   const g=o.geometry,a=g.attributes,keys=Object.keys(a).sort().join(',');
   if(keys!=='normal,position,uv'||Object.keys(g.morphAttributes).length||g.drawRange.start!==0||g.drawRange.count<(g.index?.count??a.position.count))return null;
   if(!['position','normal','uv'].every(k=>a[k].isBufferAttribute&&!a[k].normalized&&a[k].array instanceof Float32Array)||a.position.itemSize!==3||a.normal.itemSize!==3||a.uv.itemSize!==2||a.normal.count!==a.position.count||a.uv.count!==a.position.count)return null;
-  if(g.groups.length&&g.groups.some(v=>v.materialIndex!==0))return null;
+  // Single material draws the full geometry; groups only affect array materials.
   if(o.onBeforeRender!==T.Object3D.prototype.onBeforeRender||o.onAfterRender!==T.Object3D.prototype.onAfterRender)return null;
   if(o.matrixAutoUpdate)o.updateMatrix();
   const matrices=[],m=new T.Matrix4();for(let i=0;i<o.count;i++){o.getMatrixAt(i,m);const local=new T.Matrix4().multiplyMatrices(o.matrix,m);if(!local.elements.every(Number.isFinite)||local.determinant()<=1e-9)return null;matrices.push(local)}
   return {o,g,matrices,vertices:a.position.count*o.count,indices:(g.index?.count??a.position.count)*o.count};
  }
  function compact(T,cell,{maxVertices=16384,maxIndices=65536}={}){
+  maxVertices=Math.min(65535,Math.max(3,maxVertices|0));maxIndices=Math.max(3,maxIndices|0);
   const groups=new Map(),result={before:cell.children.length,after:cell.children.length,merged:0,created:0,saved:0,vertices:0};
   for(const o of cell.children){const v=candidate(T,o);if(!v||v.vertices>maxVertices||v.indices>maxIndices)continue;
    const key=[o.material.uuid,o.castShadow,o.receiveShadow,o.renderOrder,o.layers.mask,o.frustumCulled].join(':');
