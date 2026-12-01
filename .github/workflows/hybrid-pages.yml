@@ -23,6 +23,8 @@ jobs:
           node-version: '22'
       - run: python -m compileall -q .
       - run: python test_release347.py
+      - run: python tools/fetch_vrm.py
+      - run: python tools/prepare_pages_assets.py
       - run: python test_hybrid_pages.py
       - run: python build_pages.py
       - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
