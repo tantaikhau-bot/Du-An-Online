@@ -131,7 +131,7 @@ const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),asse
    await page.waitForFunction(()=>window.wwGraphics59?.peerCount===1&&window.wwGraphics59?.peerVisible===1&&window.wwGraphics59?.peerFallback===1,{},{timeout:45000});
    assert.ifError(peerError);console.log('Authenticated peer load failure: animated fallback visible');
    await page.evaluate(()=>{WWVRM.load=window.__peerLoad117});
-   await page.waitForFunction(()=>window.wwGraphics59?.peerCount===1&&window.wwGraphics59?.peerVisible===1&&window.wwGraphics59?.peerVRM===1,{},{timeout:90000});
+   try{await page.waitForFunction(()=>window.wwGraphics59?.peerCount===1&&window.wwGraphics59?.peerVisible===1&&window.wwGraphics59?.peerVRM===1,{},{timeout:90000});}catch(e){console.log('PEER_VRM_DIAG '+JSON.stringify(await page.evaluate(()=>{const g=window.wwGraphics59;return {peers:g.peerAvatar382,delivery:g.avatarDelivery382,resource:g.resource3550,asset:g.avatarAsset,queues:g.assetCache140?.loadQueue,peerCount:g.peerCount,peerVisible:g.peerVisible,peerVRM:g.peerVRM,combat:g.combatBurst3538};})));throw e;}
    assert.ifError(peerError);console.log('Authenticated peer loaded: VRM visible and fallback replaced');
    fs.mkdirSync('test-output',{recursive:true});
    await page.screenshot({path:'test-output/multiplayer-visible.png',timeout:120000});
