@@ -22,7 +22,25 @@ class Hybrid(unittest.TestCase):
         self.assertIn('/Du-An-Online/assets/vrm-character.js', h)
         self.assertNotIn('src="/assets/', h)
         self.assertFalse((out / 'server.py').exists())
-        self.assertEqual(set(p.name for p in (out/'assets').iterdir()), {name for name in FILES if (build_pages.ROOT/'assets'/name).is_file()})
+        self.assertEqual(set(p.name for p in (out/'assets').iterdir() if p.is_file()), {name for name in FILES if (build_pages.ROOT/'assets'/name).is_file()})
+        self.assertNotIn('GitHub Pages · Phiên đăng nhập', h)
+        self.assertIn('Hosting & so sánh FPS',(out/'assets'/'ww346-hud.js').read_text(encoding='utf-8'))
+        # Execute the actual generated dynamic URL expressions with real model keys.
+        local={'Sakurada_Fumiriya.vrm','spirit-cat161.glb','leafy_grass.jpg'}
+        examples=[
+            ("'/assets/'+sources[kind]+'.vrm'", "const sources={male:'Sakurada_Fumiriya'};const kind='male';", build_pages.BASE+'assets/Sakurada_Fumiriya.vrm'),
+            ("'/assets/'+sources[kind]+'.vrm'", "const sources={female:'Vivi'};const kind='female';", build_pages.BACKEND+'/assets/Vivi.vrm'),
+            ("'/assets/'+spirit161[kind].file+'?v=1610'", "const kind='cat';const spirit161={cat:{file:'spirit-cat161.glb'}};", build_pages.BASE+'assets/spirit-cat161.glb?v=1610'),
+            ("'/assets/nature203/'+key+(lite?'-lite':'')+'?v=2130'", "const key='pine',lite=true;", build_pages.BASE+'assets/nature203/pine-lite.glb?v=3540'),
+            ("'/assets/nature203/'+key+(lite?'-lite':'')+'?v=2130'", "const key='pine',lite=false;", build_pages.BACKEND+'/assets/nature203/pine?v=3540')
+        ]
+        for expr, prefix, expected in examples:
+            js=build_pages.rewrite(expr,local,{'pine-lite'})
+            actual=subprocess.check_output(['node','-e',prefix+'console.log('+js+')'],text=True).strip()
+            self.assertEqual(actual,expected)
+        if os.getenv('GITHUB_ACTIONS')=='true':
+            for name in ('Sakurada_Fumiriya','Sendagaya_Shino','HairSample_Male','HairSample_Female','Sendagaya_Shibu','Vivi'):
+                self.assertTrue((out/'assets'/(name+'.vrm')).is_file(),name)
         from test_release347 import Scripts
         parser = Scripts()
         parser.feed(h)
@@ -62,6 +80,12 @@ class Hybrid(unittest.TestCase):
                         raw=resp.read()
                         return resp.status,resp.headers,json.loads(raw) if raw else None
                 try:
+                    for origin in (None,good,'https://evil.example'):
+                        req=Request(base+'/assets/arsenal311.glb',headers={'Origin':origin} if origin else {},method='HEAD')
+                        with urlopen(req,timeout=10) as resp:
+                            self.assertEqual(resp.status,200)
+                            self.assertEqual(resp.headers['Access-Control-Allow-Origin'],'*')
+                            self.assertIsNone(resp.headers['Access-Control-Allow-Credentials'])
                     s,h,_=call('/api/login',origin=good,method='OPTIONS',extra={'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'content-type,authorization'})
                     self.assertEqual(s,204);self.assertEqual(h['Access-Control-Allow-Origin'],good)
                     self.assertIsNone(h['Access-Control-Allow-Credentials'])
