@@ -91,6 +91,11 @@ class ReleaseTests(unittest.TestCase):
                 self.assertEqual(h4.status, 200)
                 self.assertEqual(h4.wfile.getvalue(), b"")
 
+    def test_vrm_optimization(self):
+        if not shutil.which("node"):
+            self.skipTest("Node required")
+        subprocess.run(["node", "test_vrm_optimization356.cjs"], cwd=ROOT, check=True, timeout=30)
+
     def test_performance_profiler(self):
         if not shutil.which("node"):
             self.skipTest("Node required")
