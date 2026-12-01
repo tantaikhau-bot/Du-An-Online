@@ -1,0 +1,3 @@
+# V38.1 Smart Frame Pacing Engine
+
+Desktop Balanced with Auto FPS starts at 30, conservative world settings and .80 DPR ceiling; after 12 healthy one-second windows and CPU headroom, probes 60. Two overloaded windows or severe pressure return to 30, with exponential cooldown up to 240s. Optional quality recovery waits until 60 has held for 10 healthy samples. No probe during combat, dialog, initial avatar load or photo texture load. Explicit FPS and mobile retain previous behavior. Desktop Balanced/Low disable MSAA at context creation; optional photo textures remain manual. VRM models, animation, gameplay and networking unchanged. No physical device FPS benchmark.

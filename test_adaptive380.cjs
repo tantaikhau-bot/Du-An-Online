@@ -12,5 +12,5 @@ const c={allowed317:false,mobs:[],move:{kind:'strike',pvpTarget370:'x'}};assert(
 assert(html.includes('if(!cpuBudget360.limited)desktopPixelState3541='));
 assert(html.includes('!streamPolicy3542?.busy&&!vrmPending106.size'));
 assert(html.includes('key!==wanted&&a!==active'));
-assert(html.includes("BUILD62='38.0-adaptive-performance'"));
+assert(html.includes("BUILD62='38.1-smart-frame-pacing'"));
 console.log('V38 adaptive policy, recovery, manual override, PvP and avatar protection passed');

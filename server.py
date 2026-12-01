@@ -13,9 +13,9 @@ import os, sqlite3, json, hashlib, secrets, hmac, time, re
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent
-RELEASE_VERSION='38.0'
-RELEASE_BUILD='38.0-adaptive-performance'
-RELEASE_NAME='Adaptive Performance Engine'
+RELEASE_VERSION='38.1'
+RELEASE_BUILD='38.1-smart-frame-pacing'
+RELEASE_NAME='Smart Frame Pacing Engine'
 def canonical_avatar3528(path):
  parts=urlsplit(path)
  if parts.path!='/play':return None
