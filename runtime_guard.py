@@ -38,8 +38,8 @@ def decode(raw):
  return v
 def allow(uid,path,now=None):
  now=time.monotonic() if now is None else now
- group='presence' if path=='/api/social/pulse' else 'write'
- limit=180 if group=='presence' else 120
+ group='presence' if path=='/api/social/pulse' else 'pvp' if path=='/api/pvp/action' else 'write'
+ limit=180 if group in ('presence','pvp') else 120
  key=(uid,group)
  with _lock:
   if len(_hits)>=4096:
