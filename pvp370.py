@@ -4,14 +4,14 @@ import time
 import together
 
 def init(c):
- c.execute("""CREATE TABLE IF NOT EXISTS pvp370(uid TEXT PRIMARY KEY,hp INTEGER NOT NULL DEFAULT 100,kills INTEGER NOT NULL DEFAULT 0,death REAL NOT NULL DEFAULT 0,spawn REAL NOT NULL DEFAULT 0,seen REAL NOT NULL DEFAULT 0,next REAL NOT NULL DEFAULT 0,guard REAL NOT NULL DEFAULT 0,dodge REAL NOT NULL DEFAULT 0,stun REAL NOT NULL DEFAULT 0,rev INTEGER NOT NULL DEFAULT 0,event TEXT NOT NULL DEFAULT '',serial INTEGER NOT NULL DEFAULT 0)""")
+ c.execute("""CREATE TABLE IF NOT EXISTS pvp370(uid TEXT PRIMARY KEY,hp INTEGER NOT NULL DEFAULT 100,kills INTEGER NOT NULL DEFAULT 0,death REAL NOT NULL DEFAULT 0,spawn REAL NOT NULL DEFAULT 0,seen REAL NOT NULL DEFAULT 0,next REAL NOT NULL DEFAULT 0,guard REAL NOT NULL DEFAULT 0,dodge REAL NOT NULL DEFAULT 0,stun REAL NOT NULL DEFAULT 0,rev INTEGER NOT NULL DEFAULT 0,event TEXT NOT NULL DEFAULT '',serial INTEGER NOT NULL DEFAULT 0,charge REAL NOT NULL DEFAULT 0)""")
 
 def heartbeat(c,uid,enabled,now):
  if not enabled:
-  c.execute('UPDATE pvp370 SET seen=0,guard=0,dodge=0 WHERE uid=? AND seen!=0',(uid,))
+  c.execute('UPDATE pvp370 SET seen=0,guard=0,dodge=0,charge=0 WHERE uid=? AND seen!=0',(uid,))
   return
  c.execute('INSERT OR IGNORE INTO pvp370(uid,spawn,seen) VALUES(?,?,?)',(uid,now+3,now))
- c.execute("UPDATE pvp370 SET hp=100,death=0,spawn=?,guard=0,dodge=0,stun=0,next=0,rev=rev+1,serial=serial+1,event='respawn' WHERE uid=? AND hp=0 AND death<=?",(now+3,uid,now))
+ c.execute("UPDATE pvp370 SET hp=100,death=0,spawn=?,guard=0,dodge=0,stun=0,next=0,charge=0,rev=rev+1,serial=serial+1,event='respawn' WHERE uid=? AND hp=0 AND death<=?",(now+3,uid,now))
  c.execute('UPDATE pvp370 SET seen=? WHERE uid=?',(now,uid))
 
 def snapshot(c,uid,now):
@@ -37,15 +37,19 @@ def fighter(c,uid,now):
 
 def action(c,uid,d,now):
  kind=d.get('kind')
- if not isinstance(kind,str) or kind not in ('light','focus','guard','dodge'):return 400,{'error':'Đòn đánh không hợp lệ'}
+ if not isinstance(kind,str) or kind not in ('light','focus_start','focus','guard','dodge'):return 400,{'error':'Đòn đánh không hợp lệ'}
  target=d.get('target','')
  if not isinstance(target,str) or len(target)>100:return 400,{'error':'Mục tiêu không hợp lệ'}
  c.execute('BEGIN IMMEDIATE')
  a=fighter(c,uid,now)
  if not a or a['hp']<=0 or a['spawn']>now or a['stun']>now:return 409,{'error':'Chưa sẵn sàng giao chiến'}
  if a['next']>now:return 409,{'error':'Đang hồi chiêu'}
+ if kind=='focus_start':
+  c.execute("UPDATE pvp370 SET charge=?,next=?,guard=0,dodge=0,rev=rev+1,event='charging' WHERE uid=?",(now,now+.14,uid))
+  return 200,{'result':'charging','self':snapshot(c,uid,now)}
+ if kind=='focus' and not .14<=now-a['charge']<=2:return 409,{'error':'Chưa tích lực hoặc đòn đã hết hạn'}
  cd={'light':.40,'focus':1.15,'guard':.65,'dodge':.85}[kind]
- c.execute('UPDATE pvp370 SET next=?,guard=?,dodge=?,rev=rev+1,event=? WHERE uid=?',(now+cd,now+.60 if kind=='guard' else 0,now+.42 if kind=='dodge' else 0,kind,uid))
+ c.execute('UPDATE pvp370 SET next=?,guard=?,dodge=?,charge=0,rev=rev+1,event=? WHERE uid=?',(now+cd,now+.60 if kind=='guard' else 0,now+.42 if kind=='dodge' else 0,kind,uid))
  if kind in ('guard','dodge'):return 200,{'result':kind,'self':snapshot(c,uid,now)}
  b=fighter(c,target,now) if target and target!=uid else None
  if not b or b['hp']<=0 or b['spawn']>now or together.blocked(c,uid,target) or distance(a,b)>(3.2 if kind=='focus' else 2.8):
@@ -56,7 +60,7 @@ def action(c,uid,d,now):
   c.execute("UPDATE pvp370 SET guard=0,rev=rev+1,event='counter' WHERE uid=?",(target,))
  elif damage:
   hp=max(0,b['hp']-damage)
-  c.execute('UPDATE pvp370 SET hp=?,death=?,guard=0,rev=rev+1,event=? WHERE uid=?',(hp,now+5 if hp==0 else 0,'down' if hp==0 else 'hurt',target))
+  c.execute('UPDATE pvp370 SET hp=?,death=?,guard=0,charge=0,rev=rev+1,event=? WHERE uid=?',(hp,now+5 if hp==0 else 0,'down' if hp==0 else 'hurt',target))
   if hp==0:c.execute("UPDATE pvp370 SET kills=kills+1,rev=rev+1,event='kill' WHERE uid=?",(uid,))
  return 200,{'result':outcome,'damage':damage,'self':snapshot(c,uid,now)}
 
