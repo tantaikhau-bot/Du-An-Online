@@ -1,0 +1,5 @@
+# V38.1 R4 – Action Shoulder Camera
+
+Default low third-person shoulder framing, 62-degree vertical FOV (58 mobile), orbit with existing collision clearance, compass and crosshair, actual PvP/practice HP. Optional desktop pointer lock via HUD button, left click normal attack, right click existing guard, Esc unlock, release when dialogs/visibility/other modes interrupt. Existing drag/click-to-move remains when unlocked; camera presets, building, photo and mounted modes remain. Original HUD styling inspired by reference screenshot, no Naraka assets. Mobile retains touch controls. No changes to avatar assets, FPS policy or server combat rules. Video inaccessible; screenshot used. Physical gameplay and pointer lock test pending.
+
+R5: locked mouse horizontal/vertical three-hit chains, third blue tint and melee server focus charge; J guard remains, Tab bag, Q ground-only grapple up to 12 m with collision checks and 5s cooldown, Shift dodge consumes 34/100 local stamina and regenerates after 850ms. Grapple does not climb or target players, no server stamina enforcement yet. Video fetch throttled; mappings based on user request.
