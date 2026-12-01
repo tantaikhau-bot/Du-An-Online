@@ -1,3 +1,4 @@
+import pvp370
 import social, admin, economy, beta, friendship, festival, referral, royal, payment, save_guard, verified_rewards, runtime_guard, dungeon
 from static_files import serve_static
 from http_assets import accepts_gzip as accepts_gzip230
@@ -144,6 +145,7 @@ def init():
   c.executescript('''CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY, name TEXT UNIQUE COLLATE NOCASE, salt TEXT, password TEXT, save TEXT, revision INTEGER DEFAULT 0); CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, uid TEXT, expiry INTEGER); CREATE TABLE IF NOT EXISTS wishes(id TEXT PRIMARY KEY, uid TEXT, body TEXT, created INTEGER);''')
   beta.init_alpha(c)
   social.init(c)
+  pvp370.init(c)
   admin.init(c)
   economy.init(c)
   friendship.init(c)
@@ -339,6 +341,7 @@ class Handler(BaseHTTPRequestHandler):
     u=self.session(c)
     if not u:return self.reply(401,{'error':'Cần đăng nhập'})
     if not runtime_guard.allow(u['id'],self.path):return self.reply(429,{'error':'Máy chủ giới hạn yêu cầu. Thử lại sau 60 giây.'})
+    if self.path.startswith('/api/pvp/'):return pvp370.handle(self,c,u,d)
     if self.path.startswith('/api/dungeon/'):return dungeon.handle(self,c,u,d)
     if self.path.startswith('/api/verified/'):return verified_rewards.handle(self,c,u,d)
     if self.path.startswith('/api/royal/'):return royal.handle(self,c,u,d)
