@@ -1,9 +1,11 @@
 """Generate a public-only WISH WORLD Pages bundle; no database or server source."""
 import re
 import shutil
-import sys
+import json
 from pathlib import Path
 from static_files import FILES
+from server import NATURE203
+from tools.prepare_nature_ktx2 import inspect_glb
 
 ROOT = Path(__file__).resolve().parent
 BASE = '/Du-An-Online/'
@@ -30,7 +32,15 @@ HYBRID_API = """async function api(path,data){
  }catch(e){if(e.name==='AbortError')throw Error('Kết nối quá thời gian, vui lòng thử lại');throw e}finally{clearTimeout(timer)}
 }"""
 
-def rewrite(text, local):
+def rewrite(text, local, nature=()):
+    # Dynamic model filenames must be resolved against the actual published inventory.
+    remote = BACKEND + '/assets/'
+    def dynamic(name):
+        return '((name)=>(' + json.dumps(sorted(local)) + '.includes(name)?' + json.dumps(BASE+'assets/') + ':' + json.dumps(remote) + ')+name)('+name+')'
+    def nature_url(name):
+        return '((name)=>(' + json.dumps(sorted(nature)) + '.includes(name)?' + json.dumps(BASE+'assets/nature203/') + '+name+\".glb\":' + json.dumps(remote+'nature203/') + '+name))('+name+')'
+    for old, new in [("'/assets/'+sources[kind]+'.vrm'", dynamic("sources[kind]+'.vrm'")), ("'/assets/'+id+'.jpg'", dynamic("id+'.jpg'")), ("'/assets/'+kind+'.glb?v=117'", dynamic("kind+'.glb'")+"+'?v=117'"), ("'/assets/'+spirit161[kind].file+'?v=1610'", dynamic('spirit161[kind].file')+"+'?v=1610'"), ("'/assets/nature203/'+key+(lite?'-lite':'')+'?v=2130'", nature_url("key+(lite?'-lite':'')")+"+'?v=3540'")]:
+        text = text.replace(old, new)
     def asset(match):
         name = match.group(1) or ''
         return (BASE if name in local else BACKEND + '/') + 'assets/' + name
@@ -46,27 +56,30 @@ def build(out):
     if out.exists(): shutil.rmtree(out)
     (out / 'assets').mkdir(parents=True)
     local = {name for name in FILES if (ROOT / 'assets' / name).is_file()}
+    nature = set()
+    for key in NATURE203:
+        src = ROOT / 'assets' / 'nature-ktx2' / (key+'.glb')
+        if src.is_file():
+            data=src.read_bytes();inspect_glb(data)
+            dest=out/'assets'/'nature203'/(key+'.glb');dest.parent.mkdir(exist_ok=True);dest.write_bytes(data);nature.add(key)
     for name in sorted(local):
         src = ROOT / 'assets' / name
         dest = out / 'assets' / name
         if src.suffix in ('.js', '.css'):
-            dest.write_text(rewrite(src.read_text(encoding='utf-8'), local), encoding='utf-8')
+            dest.write_text(rewrite(src.read_text(encoding='utf-8'), local, nature), encoding='utf-8')
         else:
             shutil.copyfile(src, dest)
     page = (ROOT / 'index.html').read_text(encoding='utf-8')
     assert page.count(API_START) == 1 and page.count(API_END) == 1
     start = page.index(API_START)
     end = page.index(API_END, start)
-    page = rewrite(page[:start] + HYBRID_API + page[end:], local)
-    note = '<aside style="padding:8px 12px;text-align:center;background:#243c39;color:#fff;font:13px system-ui">GitHub Pages · Phiên đăng nhập chỉ tồn tại trong tab hiện tại. Bản lưu cục bộ không tự chuyển tên miền. <a style="color:#ffe2a1" href="https://wish-world.onrender.com/play">Mở bản Render / xuất bản lưu</a></aside>'
-    assert page.count('<header>') == 1
-    page = page.replace('<header>', note + '<header>', 1)
+    page = rewrite(page[:start] + HYBRID_API + page[end:], local, nature)
     (out / 'index.html').write_text(page, encoding='utf-8')
     (out / '.nojekyll').touch()
     (out / 'favicon.svg').write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#183c36"/><path d="M32 5 38 25 59 32 38 39 32 59 25 39 5 32 25 25Z" fill="#e5cc87"/></svg>', encoding='utf-8')
     assert 'server.py' not in {p.name for p in out.rglob('*')}
     assert all(p.suffix not in ('.sqlite3','.db','.py','.env') for p in out.rglob('*'))
-    print('Pages bundle:', len(local), 'allowlisted assets; remote-only assets retain Render URLs.')
+    print('Pages bundle:', len(local), 'allowlisted assets;', len(nature), 'local nature models; missing optional assets retain Render URLs.')
 
 if __name__ == '__main__':
     build(ROOT / '_pages')
