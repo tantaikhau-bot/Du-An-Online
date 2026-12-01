@@ -40,7 +40,7 @@ const mime=p=>p.endsWith('.js')?'application/javascript':p.endsWith('.html')?'te
     try{
       await page.waitForFunction(()=>window.wwGraphics59?.stage==='running'||window.wwGraphics59?.engine==='failed',{},{timeout:120000});
       const boot=await page.evaluate(()=>{const g=window.wwGraphics59||{};return {engine:g.engine,stage:g.stage,error:g.error,patch:g.patch}});
-      assert.equal(boot.engine,'three',JSON.stringify(boot));assert.equal(boot.patch,'hybrid-recovery-r2');
+      assert.equal(boot.engine,'three',JSON.stringify(boot));assert.equal(boot.patch,'open-world-pvp-alpha');
       // This smoke tests assets, not onboarding. The independent Stability regression
       // already exercises real clicks, movement and combat. The software GPU can
       // stall actionability checks even after the engine and VRM are ready.
