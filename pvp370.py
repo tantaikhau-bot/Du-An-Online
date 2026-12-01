@@ -8,6 +8,10 @@ def init(c):
  pvp373.init(c)
  c.execute("""CREATE TABLE IF NOT EXISTS pvp370(uid TEXT PRIMARY KEY,hp INTEGER NOT NULL DEFAULT 100,kills INTEGER NOT NULL DEFAULT 0,death REAL NOT NULL DEFAULT 0,spawn REAL NOT NULL DEFAULT 0,seen REAL NOT NULL DEFAULT 0,next REAL NOT NULL DEFAULT 0,guard REAL NOT NULL DEFAULT 0,dodge REAL NOT NULL DEFAULT 0,stun REAL NOT NULL DEFAULT 0,rev INTEGER NOT NULL DEFAULT 0,event TEXT NOT NULL DEFAULT '',serial INTEGER NOT NULL DEFAULT 0,charge REAL NOT NULL DEFAULT 0)""")
 
+ # R8: migrate existing worlds without resetting HP or kills.
+ columns={r[1] for r in c.execute('PRAGMA table_info(pvp370)')}
+ for name,definition in [('armor','INTEGER NOT NULL DEFAULT 0'),('heal_count','INTEGER NOT NULL DEFAULT 3'),('armor_count','INTEGER NOT NULL DEFAULT 3'),('potion_next','REAL NOT NULL DEFAULT 0')]:
+  if name not in columns:c.execute('ALTER TABLE pvp370 ADD COLUMN '+name+' '+definition)
  # V37.1 visual state is separate from persistent HP and saves.
  c.execute("CREATE TABLE IF NOT EXISTS pvp371_pose(uid TEXT PRIMARY KEY,rev INTEGER NOT NULL,kind TEXT NOT NULL,at REAL NOT NULL)")
  
@@ -18,13 +22,13 @@ def heartbeat(c,uid,enabled,now,preset='m1',jump=0):
   pvp373.heartbeat(c,uid,False,preset,jump,0)
   return
  c.execute('INSERT OR IGNORE INTO pvp370(uid,spawn,seen) VALUES(?,?,?)',(uid,now+3,now))
- c.execute("UPDATE pvp370 SET hp=100,death=0,spawn=?,guard=0,dodge=0,stun=0,next=0,charge=0,rev=rev+1,serial=serial+1,event='respawn' WHERE uid=? AND hp=0 AND death<=?",(now+3,uid,now))
+ c.execute("UPDATE pvp370 SET hp=100,armor=0,heal_count=3,armor_count=3,potion_next=0,death=0,spawn=?,guard=0,dodge=0,stun=0,next=0,charge=0,rev=rev+1,serial=serial+1,event='respawn' WHERE uid=? AND hp=0 AND death<=?",(now+3,uid,now))
  c.execute('UPDATE pvp370 SET seen=? WHERE uid=?',(now,uid))
  serial=c.execute('SELECT serial FROM pvp370 WHERE uid=?',(uid,)).fetchone()[0]
  pvp373.heartbeat(c,uid,True,preset,jump,serial)
 
 def snapshot(c,uid,now):
- r=c.execute('SELECT hp,kills,death,spawn,stun,rev,event,serial FROM pvp370 WHERE uid=? AND seen>?',(uid,now-4)).fetchone()
+ r=c.execute('SELECT hp,armor,heal_count,armor_count,potion_next,kills,death,spawn,stun,rev,event,serial FROM pvp370 WHERE uid=? AND seen>?',(uid,now-4)).fetchone()
  if not r:return None
  return {**dict(r),'server_ms':int(now*1000)}
 
@@ -60,13 +64,20 @@ def fighter(c,uid,now):
 
 def _action370(c,uid,d,now):
  kind=d.get('kind')
- if not isinstance(kind,str) or kind not in ('light','focus_start','focus','guard','dodge'):return 400,{'error':'Đòn đánh không hợp lệ'}
+ if not isinstance(kind,str) or kind not in ('light','focus_start','focus','guard','dodge','heal','armor'):return 400,{'error':'Đòn đánh không hợp lệ'}
  target=d.get('target','')
  if not isinstance(target,str) or len(target)>100:return 400,{'error':'Mục tiêu không hợp lệ'}
  c.execute('BEGIN IMMEDIATE')
  a=fighter(c,uid,now)
  if not a or a['hp']<=0 or a['spawn']>now or a['stun']>now:return 409,{'error':'Chưa sẵn sàng giao chiến'}
  if a['next']>now:return 409,{'error':'Đang hồi chiêu'}
+ if kind in ('heal','armor'):
+  if a['potion_next']>now or charging372(a,now) or a['guard']>now or a['dodge']>now:return 409,{'error':'Chưa thể hồi phục'}
+  field,count,cap,amount=('hp','heal_count',100,35) if kind=='heal' else ('armor','armor_count',50,25)
+  if a[count]<=0 or a[field]>=cap:return 409,{'error':'Hết bình hoặc chỉ số đã đầy'}
+  c.execute('UPDATE pvp370 SET '+field+'=MIN(?, '+field+'+?), '+count+'='+count+'-1,potion_next=?,next=?,rev=rev+1,event=? WHERE uid=?',(cap,amount,now+3,now+1,kind,uid))
+  pvp373.reset(c,uid)
+  return 200,{'result':kind,'self':snapshot(c,uid,now)}
  profile=pvp373.profile(c,uid)
  if kind in ('focus','focus_start') and profile[1] not in pvp373.MELEE:return 409,{'error':'Vũ khí này không hỗ trợ tụ lực cận chiến'}
  if kind=='focus_start':
@@ -97,7 +108,9 @@ def _action370(c,uid,d,now):
  elif outcome=='clash':
   c.execute("UPDATE pvp370 SET charge=0,guard=0,dodge=0,stun=?,next=?,rev=rev+1,event='clash' WHERE uid IN (?,?)",(now+.40,now+.40,uid,target))
  elif damage:
-  hp=max(0,b['hp']-damage)
+  absorbed=min(b['armor'],damage)
+  hp=max(0,b['hp']-(damage-absorbed))
+  c.execute('UPDATE pvp370 SET armor=armor-? WHERE uid=?',(absorbed,target))
   pvp373.reset(c,target)
   air=attack['air'] if attack and outcome=='hit' else 0
   c.execute('UPDATE pvp370 SET hp=?,death=?,guard=0,charge=0,stun=MAX(stun,?),rev=rev+1,event=? WHERE uid=?',(hp,now+5 if hp==0 else 0,now+.32 if outcome=='guard_break' and hp>0 else now+.24 if air and hp>0 else 0,'down' if hp==0 else 'guard_break' if outcome=='guard_break' else ['hurt','launch','air_hurt','slam'][air],target))
@@ -111,6 +124,7 @@ def action(c,uid,d,now):
  code,result=_action370(c,uid,d,now)
  if code!=200:return code,result
  kind=d['kind']
+ if kind in ('heal','armor'):return code,result
  outcome=result['result']
  mark_pose371(c,uid,'stagger' if outcome in ('parried','clash') else kind,now)
  attack=result.get('attack373')
