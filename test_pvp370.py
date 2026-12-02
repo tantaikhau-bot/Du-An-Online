@@ -186,4 +186,19 @@ class PvPTests(unittest.TestCase):
      self.assertEqual(out['damage'],profile[3])
     self.assertEqual(p.peer_poses371(self.c,[{'id':'a'}],106)[0]['variant'],variant)
 
+ def test_motion_guard402_two_players(self):
+  self.beat(104)
+  self.assertEqual(p.motion_guard402(self.c,'a',0,0,104,True),0)
+  self.assertEqual(p.motion_guard402(self.c,'a',35,0,104.5,True),0)
+  self.assertEqual(p.motion_guard402(self.c,'a',3500,0,105,True),109)
+  self.assertEqual(p.motion_guard402(self.c,'b',35,0,105,True),0)
+  self.beat(105)
+  self.assertTrue(p.snapshot(self.c,'a',105)['motion_blocked402'])
+  self.assertEqual(self.act('a','light',105,'b')[0],409)
+  self.assertEqual(self.act('b','light',105,'a')[1]['result'],'miss')
+  self.assertEqual([r['id'] for r in p.opponents(self.c,'b',[{'id':'a'}],105)],[])
+  self.beat(110)
+  self.assertFalse(p.snapshot(self.c,'a',110)['motion_blocked402'])
+  self.assertEqual(self.act('a','light',110,'b')[1]['result'],'hit')
+
 if __name__=='__main__':unittest.main(verbosity=2)
