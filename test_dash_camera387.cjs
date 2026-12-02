@@ -14,3 +14,10 @@ assert.equal(mode(false,true).running,true);
 assert.equal(mode(true,true).running,false);
 for(const fragment of ["function beginCharge404(side){cancelSprint406()","jumpRequest=()=>{cancelSprint406()","function releaseMouse383(){cancelSprint406()","if(kind!=='dodge')cancelSprint406()","if(!step){cancelSprint406()","if(k==='q'){cancelSprint406()"])assert(h.includes(fragment),fragment);
 console.log('R15.2 dash to sprint: hold, release, idle grace, interruption and repeat shift contracts PASS');
+
+const art=fn('swordArt409'),chainMove=fn('chainMotion409'),poseArt=require('./assets/vrm-character.js').swordPose409;
+for(const weapon of ['longsword','chainblade'])for(const side of ['left','right'])for(let i=0;i<3;i++){const a=art(weapon,side,i);assert(a.hit>0&&a.hit<a.duration);assert.equal(a.blue,i===2);assert.equal(a.hop>0,i===2);for(let t=0;t<=100;t++)assert(poseArt(a.id,t/100).every(Number.isFinite));}
+for(const weapon of ['longsword','chainblade'])for(const side of ['left','right']){const a=art(weapon,side,2,1);assert(a.blue&&a.hit<a.duration&&a.reach>3.5);for(let t=0;t<=100;t++)assert(poseArt(a.id,t/100).every(Number.isFinite));}
+assert.equal(art('longsword','left',2,1).id,'waveH');assert.equal(art('longsword','right',2,1).id,'waveV');assert.equal(art('chainblade','left',2,1).id,'chainCyclone');assert.equal(art('chainblade','right',2,1).id,'chainRise');
+for(const id of ['chainCyclone','chainRise'])for(let i=0;i<7;i++)for(let t=0;t<=100;t++){const a=chainMove(t/100,id,true,0,i);assert(a.extend>=1&&a.extend<=3.7);assert(Math.abs(a.bend)<=.72&&Math.abs(a.twist)<=.56);}
+assert.equal(chainMove(.5,'',false,0).extend,1);assert(chainMove(.5,'chainCyclone',true,0).extend>3);assert(h.includes("a.hop=m.art409.hop"));console.log('R15.5: 12 normal combos, 4 charged arts, pose bounds and segmented chain extension PASS');
