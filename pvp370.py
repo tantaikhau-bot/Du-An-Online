@@ -30,7 +30,7 @@ def heartbeat(c,uid,enabled,now,preset='m1',jump=0):
 def snapshot(c,uid,now):
  r=c.execute('SELECT hp,armor,heal_count,armor_count,potion_next,kills,death,spawn,stun,rev,event,serial FROM pvp370 WHERE uid=? AND seen>?',(uid,now-4)).fetchone()
  if not r:return None
- return {**dict(r),'server_ms':int(now*1000)}
+ return {**dict(r),'server_ms':int(now*1000),'arsenal401':True,'variant401':pvp373.selected401(c,uid)}
 
 def opponents(c,uid,players,now):
  ids=[p['id'] for p in players[:100] if not p.get('vehicle')]
@@ -64,13 +64,18 @@ def fighter(c,uid,now):
 
 def _action370(c,uid,d,now):
  kind=d.get('kind')
- if not isinstance(kind,str) or kind not in ('light','focus_start','focus','guard','dodge','heal','armor'):return 400,{'error':'Đòn đánh không hợp lệ'}
+ if not isinstance(kind,str) or kind not in ('light','focus_start','focus','guard','dodge','heal','armor','equip'):return 400,{'error':'Đòn đánh không hợp lệ'}
  target=d.get('target','')
  if not isinstance(target,str) or len(target)>100:return 400,{'error':'Mục tiêu không hợp lệ'}
  c.execute('BEGIN IMMEDIATE')
  a=fighter(c,uid,now)
  if not a or a['hp']<=0 or a['spawn']>now or a['stun']>now:return 409,{'error':'Chưa sẵn sàng giao chiến'}
  if a['next']>now:return 409,{'error':'Đang hồi chiêu'}
+ if kind=='equip':
+  if charging372(a,now) or a['guard']>now or a['dodge']>now:return 409,{'error':'Chưa thể đổi vũ khí'}
+  if not pvp373.equip401(c,uid,d.get('variant')):return 400,{'error':'Vũ khí không hợp lệ'}
+  c.execute("UPDATE pvp370 SET next=?,rev=rev+1,event='equip' WHERE uid=?",(now+.25,uid))
+  return 200,{'result':'equip','self':snapshot(c,uid,now)}
  if kind in ('heal','armor'):
   if a['potion_next']>now or charging372(a,now) or a['guard']>now or a['dodge']>now:return 409,{'error':'Chưa thể hồi phục'}
   field,count,cap,amount=('hp','heal_count',100,35) if kind=='heal' else ('armor','armor_count',50,25)
@@ -86,7 +91,7 @@ def _action370(c,uid,d,now):
   c.execute("UPDATE pvp370 SET charge=?,next=?,guard=0,dodge=0,rev=rev+1,event='charging' WHERE uid=?",(now,now+FOCUS_MIN,uid))
   return 200,{'result':'charging','self':snapshot(c,uid,now)}
  if kind=='focus' and not (charging372(a,now) and now-a['charge']>=FOCUS_MIN-1e-6):return 409,{'error':'Chưa tích lực hoặc đòn đã hết hạn'}
- attack=pvp373.plan(c,uid,target,now,d.get('air') is True) if kind=='light' else None
+ attack=pvp373.plan(c,uid,target,now,d.get('air') is True,d.get('side','')) if kind=='light' else None
  if kind!='light':pvp373.reset(c,uid)
  cd=attack['cd'] if attack else {'focus':1.15,'guard':.65,'dodge':.85}[kind]
  c.execute('UPDATE pvp370 SET next=?,guard=?,dodge=?,charge=0,rev=rev+1,event=? WHERE uid=?',(now+cd,now+GUARD_TIME if kind=='guard' else 0,now+DODGE_TIME if kind=='dodge' else 0,kind,uid))
@@ -124,7 +129,7 @@ def action(c,uid,d,now):
  code,result=_action370(c,uid,d,now)
  if code!=200:return code,result
  kind=d['kind']
- if kind in ('heal','armor'):return code,result
+ if kind in ('heal','armor','equip'):return code,result
  outcome=result['result']
  mark_pose371(c,uid,'stagger' if outcome in ('parried','clash') else kind,now)
  attack=result.get('attack373')
@@ -148,7 +153,9 @@ def peer_poses371(c,players,now):
  CASE WHEN m.rev=f.rev AND m.at>? THEN CAST(m.at*1000 AS INTEGER) ELSE 0 END AS pose_ms,
  CASE WHEN a.rev=f.rev THEN a.weapon ELSE '' END AS weapon,
  CASE WHEN a.rev=f.rev THEN a.combo ELSE 0 END AS combo,
- CASE WHEN a.rev=f.rev THEN a.air ELSE 0 END AS air
+ CASE WHEN a.rev=f.rev THEN a.air ELSE 0 END AS air,
+ CASE WHEN a.rev=f.rev THEN a.variant ELSE '' END AS variant,
+ CASE WHEN a.rev=f.rev THEN a.side ELSE '' END AS side
  FROM pvp370 f LEFT JOIN pvp371_pose m ON m.uid=f.uid LEFT JOIN pvp373_pose a ON a.uid=f.uid
  WHERE f.seen>? AND f.uid IN ("""+','.join('?' for _ in ids)+')'
  return [dict(r) for r in c.execute(sql,(now-2.5,now-2.5,now-4,*ids))]
