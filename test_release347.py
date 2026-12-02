@@ -14,6 +14,8 @@ ROOT = Path(__file__).resolve().parent
 MODULES = ("notices wallet cosmetics housing visits festival sharing royal "
            "navigation hud save-recovery character-studio together groups").split()
 
+HUD_ASSET_VERSION = "41061"
+
 class Scripts(HTMLParser):
     def __init__(self):
         super().__init__()
@@ -52,7 +54,7 @@ class ReleaseTests(unittest.TestCase):
         actual = [(i, a) for i, (a, _) in enumerate(scripts())
                   if a.get("src", "").startswith("/assets/ww346-")]
         self.assertEqual([a["src"] for _, a in actual],
-                         ["/assets/ww346-" + n + ".js?v=" + ("4106" if n == "hud" else "3536") for n in MODULES])
+                         ["/assets/ww346-" + n + ".js?v=" + (HUD_ASSET_VERSION if n == "hud" else "3536") for n in MODULES])
         self.assertEqual([i for i, _ in actual], list(range(actual[0][0], actual[0][0]+14)))
         for _, a in actual:
             self.assertFalse({"async", "defer", "type"} & a.keys())
@@ -71,7 +73,7 @@ class ReleaseTests(unittest.TestCase):
                 serve_static(h, ROOT, path)
                 self.assertEqual(h.status, 200)
                 self.assertIn("javascript", h.response_headers["Content-Type"])
-                self.assertEqual(urlsplit(src).query, 'v=41061' if name == 'ww346-hud.js' else 'v=4106' if name == 'vrm-character.js' else 'v=3800' if name == 'game-policy.js' else 'v=3920' if name in ('smooth-motion.js', 'foot-ik.js') else 'v=3536')
+                self.assertEqual(urlsplit(src).query, 'v=' + HUD_ASSET_VERSION if name == 'ww346-hud.js' else 'v=4106' if name == 'vrm-character.js' else 'v=3800' if name == 'game-policy.js' else 'v=3920' if name in ('smooth-motion.js', 'foot-ik.js') else 'v=3536')
                 self.assertEqual(h.response_headers['Cache-Control'], 'public, no-cache')
                 self.assertEqual(h.wfile.getvalue(), (ROOT / "assets" / name).read_bytes())
                 h2 = Handler({"If-None-Match": h.response_headers["ETag"]})
