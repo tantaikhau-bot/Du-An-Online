@@ -32,3 +32,21 @@ const flow410=require('./assets/vrm-character.js').actionFlow410;
 for(const hz of [20,30,60,120])for(const kind of ['strike','spin','fire','ice','storm','ultimate']){const st={};for(let i=0;i<=hz;i++){const v=flow410(st,{kind,progress:i/hz,impact:.5,weapon:'sword'},1/hz);assert(v.every(x=>Number.isFinite(x)&&Math.abs(x)<.25));}for(let i=0;i<hz;i++)flow410(st,null,1/hz);assert(st.v.every(x=>Math.abs(x)<.001));}
 assert(h.includes("iterations410++<24"));assert(h.includes("trackSteps410++<24"));assert(h.includes("now-stability410.lastCallback>2200"));assert(h.includes("leaveClimb410(performance.now(),true)"));
 console.log('R15.6: climb proximity/direction, 5 refresh rates, retry budget and 24 skill flow profiles PASS');
+
+ // Execute the real shared movement function WITHOUT the inner 3D scope.
+ const movementStart41061=h.indexOf('function updatePlayer('),movementEnd41061=h.indexOf('\nfunction bindDirectionButton',movementStart41061);
+ const movementCode41061=h.slice(movementStart41061,movementEnd41061);
+ assert(!/combatAvailable292|mouseLocked383/.test(movementCode41061));
+ const movementRun41061=new Function('footStep391',movementCode41061+`
+ let pvpEnabled370=false,onlineUser=null,onboardingPending351=false,buildApi47=null,window={},document={querySelector:()=>null},keys=new Set(),heldDirections=new Map(),riding53=false,bike80=false,motor88=false,car90=false,crouch389=false,sprint=false,actionSprint389=false,nextPhysics=true,cameraYaw=0,moveOrbit390={key:'',yaw:0},keyboardWalking=false,footDrive391={x:0,z:0},waypoints=[],player={x:490,y:575},target={...player};
+ function mobileMove73(){return null}function stopMovement(){keys.clear()}function cancelRoute72(){}function boundPosition(x,y){return {x,y}}function resolveStep4(old,next){return next}
+ function screenDirection(dx,dy,a){let l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;return {x:dx*Math.cos(a)-dy*Math.sin(a),z:-dx*Math.sin(a)-dy*Math.cos(a)}}
+ updatePlayer();const idle={...player};keys.add('w');for(let i=0;i<60;i++)updatePlayer(1000/60);const straight={...player};cameraYaw=Math.PI/2;for(let i=0;i<60;i++)updatePlayer(1000/60);const fixed={...player};for(let i=0;i<60;i++)updatePlayer(1000/60,true);const relative={...player};keys.clear();for(let i=0;i<60;i++)updatePlayer(1000/60,true);return {idle,straight,fixed,relative,final:{...player},speed:Math.hypot(footDrive391.x,footDrive391.z)};
+ `)(fn('footStep391'));
+ assert.deepEqual(movementRun41061.idle,{x:490,y:575});
+ assert(movementRun41061.straight.y>575&&Math.abs(movementRun41061.straight.x-490)<.001);
+ assert(Math.abs(movementRun41061.fixed.x-490)<.001);
+ assert(movementRun41061.relative.x>movementRun41061.fixed.x+20);
+ assert(movementRun41061.speed<.035);
+ assert(h.includes('updatePlayer(step,mouseLocked383&&combatAvailable292())'));
+ console.log('R15.6.1: real movement execution in isolated outer scope, first idle frame, camera rotation, and release PASS');
