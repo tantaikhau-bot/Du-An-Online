@@ -1,5 +1,0 @@
-.env
-*.sqlite3*
-backups/
-__pycache__/
-.git/

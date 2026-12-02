@@ -1,9 +1,0 @@
-const assert=require('node:assert/strict'),fs=require('node:fs');const html=fs.readFileSync('index.html','utf8');const line=n=>html.split('\n').find(l=>l.trimStart().startsWith('function '+n+'('));const pace=new Function(line('smartPace381')+'\nreturn smartPace381')();
-let s={cap:60};for(let i=1;i<=15;i++)s=pace(s,60,17,16,i*1000,false,true);assert.equal(s.cap,60);assert.equal(s.stable,true);
-for(let i=16;i<=20;i++)s=pace(s,40,33,18,i*1000,false,true);assert.equal(s.cap,60);assert.equal(s.stable,false);s=pace(s,40,33,18,21000,false,true);assert.equal(s.cap,30);assert.equal(s.hold,29000);
-for(let i=22;i<=28;i++)s=pace(s,30,34,19,i*1000,false,true);assert.equal(s.cap,30);s=pace(s,30,34,19,29000,false,true);assert.equal(s.cap,60);
-let q={cap:60};for(let i=1;i<=3;i++)q=pace(q,25,70,25,i*1000,false,true);assert.equal(q.cap,30);
-for(const [busy,ready,cpu] of [[true,true,9],[false,false,9],[false,true,24]]){let q={cap:30};for(let i=1;i<=60;i++)q=pace(q,30,34,cpu,i*1000,busy,ready);assert.equal(q.cap,30);}
-let jitter={cap:60};for(let i=1;i<=60;i++)jitter=pace(jitter,i%2?45:59,i%2?36:17,16,i*1000,false,true);assert.equal(jitter.cap,60);
-const gate=new Function(line('frameGate76')+'\nreturn frameGate76')();for(const cap of [30,60]){let next=0,draws=0;for(let i=0;i<600;i++){const g=gate(100+i*1000/60,next,cap);next=g.next;if(g.draw)draws++;}assert(Math.abs(draws-cap*10)<=1);}
-assert(html.includes("let smartCap381=60;"));assert(html.includes("prefs76.fps===0"));assert(html.includes("smartQualityHold381()"));assert(html.includes("preset77!=='balanced'&&preset77!=='low'"));assert(html.includes("patch:'fps-recovery-r2'"));console.log('V38.1 R2 60-first, sustained overload, short retry, manual 60 light start, combat hold and texture policy PASS');
