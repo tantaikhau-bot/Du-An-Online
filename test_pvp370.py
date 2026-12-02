@@ -226,4 +226,24 @@ class PvPTests(unittest.TestCase):
   self.assertTrue(any(r['kind']=='hook' for r in p.visuals403(self.c,[{'id':'a'}],105.6)))
   self.assertFalse(any(r['kind']=='hook' for r in p.visuals403(self.c,[{'id':'a'}],107)))
 
+ def test_armor404_charge_parry_gold(self):
+  self.beat(104)
+  def act(uid,kind,t,**d):
+   code,out=p.action(self.c,uid,{'kind':kind,'target':'b' if uid=='a' else 'a',**d},t)
+   self.c.commit() if code==200 else self.c.rollback()
+   return code,out
+  self.assertEqual(act('b','gold',104)[0],409)
+  self.assertEqual(act('a','focus_start',104,side='right')[0],200)
+  self.assertEqual(act('a','focus',104.1,tier=2)[0],409)
+  self.assertEqual(act('b','guard',104.9)[0],200)
+  self.assertEqual(act('a','focus',105,tier=2)[1]['result'],'parried')
+  self.assertGreater(p.snapshot(self.c,'a',105)['disarm_until404'],105)
+  self.assertEqual(p.snapshot(self.c,'b',105)['gold_target404'],'a')
+  self.assertEqual(act('a','light',105.1)[0],409)
+  self.assertEqual(act('b','gold',105.2)[1]['damage'],48)
+  self.assertEqual(act('b','gold',105.3)[0],409)
+  self.beat(108)
+  self.assertEqual(act('a','focus_start',108,side='left')[0],200)
+  self.assertEqual(act('a','focus',109,tier=2)[1]['damage'],44)
+
 if __name__=='__main__':unittest.main(verbosity=2)
