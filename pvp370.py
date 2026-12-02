@@ -13,7 +13,7 @@ def init(c):
  c.execute('CREATE TABLE IF NOT EXISTS pvp402_motion(uid TEXT PRIMARY KEY,x REAL NOT NULL,y REAL NOT NULL,at REAL NOT NULL,until REAL NOT NULL DEFAULT 0)')
  # R8: migrate existing worlds without resetting HP or kills.
  columns={r[1] for r in c.execute('PRAGMA table_info(pvp370)')}
- for name,definition in [('armor','INTEGER NOT NULL DEFAULT 0'),('heal_count','INTEGER NOT NULL DEFAULT 3'),('armor_count','INTEGER NOT NULL DEFAULT 3'),('potion_next','REAL NOT NULL DEFAULT 0'),('gold_until404','REAL NOT NULL DEFAULT 0'),('disarm_until404','REAL NOT NULL DEFAULT 0'),('focus_side404',"TEXT NOT NULL DEFAULT 'left'"),('gold_target404',"TEXT NOT NULL DEFAULT ''")]:
+ for name,definition in [('armor','INTEGER NOT NULL DEFAULT 0'),('heal_count','INTEGER NOT NULL DEFAULT 3'),('armor_count','INTEGER NOT NULL DEFAULT 3'),('potion_next','REAL NOT NULL DEFAULT 0'),('gold_until404','REAL NOT NULL DEFAULT 0'),('disarm_until404','REAL NOT NULL DEFAULT 0'),('focus_side404',"TEXT NOT NULL DEFAULT 'left'"),('gold_target404',"TEXT NOT NULL DEFAULT ''"),('dodge_reward405','INTEGER NOT NULL DEFAULT 0'),('dodge_paid405','REAL NOT NULL DEFAULT 0')]:
   if name not in columns:c.execute('ALTER TABLE pvp370 ADD COLUMN '+name+' '+definition)
  # V37.1 visual state is separate from persistent HP and saves.
  c.execute("CREATE TABLE IF NOT EXISTS pvp371_pose(uid TEXT PRIMARY KEY,rev INTEGER NOT NULL,kind TEXT NOT NULL,at REAL NOT NULL)")
@@ -57,7 +57,7 @@ def heartbeat(c,uid,enabled,now,preset='m1',jump=0):
  pvp373.heartbeat(c,uid,True,preset,jump,serial)
 
 def snapshot(c,uid,now):
- r=c.execute('SELECT hp,armor,heal_count,armor_count,potion_next,kills,death,spawn,stun,rev,event,serial,charge,guard,gold_until404,disarm_until404,gold_target404 FROM pvp370 WHERE uid=? AND seen>?',(uid,now-4)).fetchone()
+ r=c.execute('SELECT hp,armor,heal_count,armor_count,potion_next,kills,death,spawn,stun,rev,event,serial,charge,guard,gold_until404,disarm_until404,gold_target404,dodge_reward405 FROM pvp370 WHERE uid=? AND seen>?',(uid,now-4)).fetchone()
  if not r:return None
  return {**dict(r),'server_ms':int(now*1000),'arsenal401':True,'projectile403':True,'armor404':True,'variant401':pvp373.selected401(c,uid),'motion_blocked402':bool(c.execute('SELECT 1 FROM pvp402_motion WHERE uid=? AND until>?',(uid,now)).fetchone())}
 
@@ -86,6 +86,10 @@ def resolve(kind,guard,dodge,charging=False,perfect=False,ready=False):
  if kind=='light' and guard:return ('guard_break',17)
  return ('hit',32 if kind=='focus' else 17)
 
+def reward_dodge405(c,uid,now):
+ # At most one stamina credit per actual server-confirmed dodge window.
+ c.execute("UPDATE pvp370 SET dodge_reward405=dodge_reward405+1,dodge_paid405=dodge,rev=rev+1 WHERE uid=? AND dodge>? AND dodge>dodge_paid405",(uid,now))
+
 def distance(a,b):
  return math.hypot((a['x']-b['x'])/35,(a['y']-b['y'])/14)
 
@@ -109,7 +113,9 @@ def _action370(c,uid,d,now):
   b=fighter(c,target,now)
   c.execute("UPDATE pvp370 SET gold_until404=0,gold_target404='',next=?,rev=rev+1,event='gold' WHERE uid=?",(now+.85,uid))
   if not b or b['hp']<=0 or b['spawn']>now or distance(a,b)>3.8 or together.blocked(c,uid,target):return 200,{'result':'miss','self':snapshot(c,uid,now)}
-  if b['dodge']>now:return 200,{'result':'evaded','self':snapshot(c,uid,now)}
+  if b['dodge']>now:
+   reward_dodge405(c,target,now)
+   return 200,{'result':'evaded','self':snapshot(c,uid,now)}
   damage=48;absorbed=min(b['armor'],damage);hp=max(0,b['hp']-damage+absorbed)
   c.execute("UPDATE pvp370 SET hp=?,armor=armor-?,death=?,stun=MAX(stun,?),rev=rev+1,event=? WHERE uid=?",(hp,absorbed,now+5 if hp==0 else 0,now+.45,'down' if hp==0 else 'hurt',target))
   if hp==0:c.execute('UPDATE pvp370 SET kills=kills+1 WHERE uid=?',(uid,))
@@ -174,7 +180,9 @@ def _action370(c,uid,d,now):
  if attack and damage:damage=attack['damage']
  if attack and damage:pvp373.commit_hit(c,uid,target,now,attack)
  elif attack:pvp373.reset(c,uid)
- if outcome=='parried':
+ if outcome=='evaded':
+  reward_dodge405(c,target,now)
+ elif outcome=='parried':
   c.execute("UPDATE pvp370 SET stun=?,next=?,disarm_until404=?,rev=rev+1,event='parried' WHERE uid=?",(now+.95,now+.95,now+1.8,uid))
   c.execute("UPDATE pvp370 SET guard=0,next=?,gold_until404=?,gold_target404=?,rev=rev+1,event='counter' WHERE uid=?",(now+.10,now+1.8,uid,target))
  elif outcome=='clash':
