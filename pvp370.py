@@ -9,6 +9,7 @@ def init(c):
  c.execute("""CREATE TABLE IF NOT EXISTS pvp370(uid TEXT PRIMARY KEY,hp INTEGER NOT NULL DEFAULT 100,kills INTEGER NOT NULL DEFAULT 0,death REAL NOT NULL DEFAULT 0,spawn REAL NOT NULL DEFAULT 0,seen REAL NOT NULL DEFAULT 0,next REAL NOT NULL DEFAULT 0,guard REAL NOT NULL DEFAULT 0,dodge REAL NOT NULL DEFAULT 0,stun REAL NOT NULL DEFAULT 0,rev INTEGER NOT NULL DEFAULT 0,event TEXT NOT NULL DEFAULT '',serial INTEGER NOT NULL DEFAULT 0,charge REAL NOT NULL DEFAULT 0)""")
 
  c.execute("CREATE TABLE IF NOT EXISTS pvp403_knife(uid TEXT PRIMARY KEY,target TEXT NOT NULL,x REAL NOT NULL,y REAL NOT NULL,arrival REAL NOT NULL,expires REAL NOT NULL,serial INTEGER NOT NULL)")
+ c.execute("CREATE TABLE IF NOT EXISTS pvp403_visual(uid TEXT NOT NULL,kind TEXT NOT NULL,x REAL NOT NULL,y REAL NOT NULL,gx REAL NOT NULL,gy REAL NOT NULL,height REAL NOT NULL,at REAL NOT NULL,ends REAL NOT NULL,PRIMARY KEY(uid,kind))")
  c.execute('CREATE TABLE IF NOT EXISTS pvp402_motion(uid TEXT PRIMARY KEY,x REAL NOT NULL,y REAL NOT NULL,at REAL NOT NULL,until REAL NOT NULL DEFAULT 0)')
  # R8: migrate existing worlds without resetting HP or kills.
  columns={r[1] for r in c.execute('PRAGMA table_info(pvp370)')}
@@ -28,10 +29,25 @@ def motion_guard402(c,uid,x,y,now,enabled):
  c.execute('INSERT INTO pvp402_motion(uid,x,y,at,until) VALUES(?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET x=excluded.x,y=excluded.y,at=excluded.at,until=excluded.until',(uid,x,y,now,until))
  return until
 
+def hook_visual403(c,uid,x,y,now,enabled,data):
+ if not enabled or not isinstance(data,dict):
+  c.execute("DELETE FROM pvp403_visual WHERE uid=? AND kind='hook'",(uid,))
+  return
+ gx,gy,height=(data.get(k) for k in ('x','y','height'))
+ if not all(type(v) in (int,float) and math.isfinite(v) for v in (gx,gy,height)) or not -3710<=gx<=4690 or not -1329<=gy<=2479 or not -5<=height<=80 or math.hypot((gx-x)/35,(gy-y)/14)>24:return
+ c.execute("INSERT INTO pvp403_visual VALUES(?,'hook',?,?,?,?,?,?,?) ON CONFLICT(uid,kind) DO UPDATE SET x=excluded.x,y=excluded.y,gx=excluded.gx,gy=excluded.gy,height=excluded.height,at=excluded.at,ends=excluded.ends",(uid,x,y,gx,gy,height,now,now+1.1))
+
+def visuals403(c,players,now):
+ ids=[p['id'] for p in players[:100] if not p.get('vehicle')]
+ if not ids:return []
+ return [dict(r) for r in c.execute("SELECT * FROM pvp403_visual WHERE ends>? AND uid IN ("+','.join('?' for _ in ids)+") ORDER BY at DESC LIMIT 24",(now,*ids))]
+
 def heartbeat(c,uid,enabled,now,preset='m1',jump=0):
  if not enabled:
   c.execute('UPDATE pvp370 SET seen=0,guard=0,dodge=0,charge=0 WHERE uid=? AND seen!=0',(uid,))
   c.execute('DELETE FROM pvp371_pose WHERE uid=?',(uid,))
+  c.execute('DELETE FROM pvp403_knife WHERE uid=?',(uid,))
+  c.execute('DELETE FROM pvp403_visual WHERE uid=?',(uid,))
   pvp373.heartbeat(c,uid,False,preset,jump,0)
   return
  c.execute('INSERT OR IGNORE INTO pvp370(uid,spawn,seen) VALUES(?,?,?)',(uid,now+3,now))
@@ -91,6 +107,7 @@ def _action370(c,uid,d,now):
   if not b or b['hp']<=0 or b['spawn']>now or together.blocked(c,uid,target) or distance(a,b)>8:return 409,{'error':'Mục tiêu ngoài tầm'}
   flight=max(.09,min(.44,distance(a,b)*.055))
   c.execute('INSERT OR REPLACE INTO pvp403_knife VALUES(?,?,?,?,?,?,?)',(uid,target,b['x'],b['y'],now+flight,now+flight+1.2,a['serial']))
+  c.execute("INSERT OR REPLACE INTO pvp403_visual VALUES(?,'knife',?,?,?,?,?,?,?)",(uid,a['x'],a['y'],b['x'],b['y'],0,now,now+flight+1.0))
   c.execute("UPDATE pvp370 SET next=?,rev=rev+1,event='knife_fire' WHERE uid=?",(now+flight,uid))
   return 200,{'result':'knife_fire','flight_ms':round(flight*1000),'self':snapshot(c,uid,now)}
  if kind=='knife_hit':
