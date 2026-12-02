@@ -169,7 +169,15 @@ def _action370(c,uid,d,now):
  c.execute('UPDATE pvp370 SET next=?,guard=?,dodge=?,charge=0,rev=rev+1,event=? WHERE uid=?',(now+cd,now+GUARD_TIME if kind=='guard' else 0,now+DODGE_TIME if kind=='dodge' else 0,kind,uid))
  if kind in ('guard','dodge'):return 200,{'result':kind,'self':snapshot(c,uid,now)}
  b=fighter(c,target,now) if target and target!=uid else None
- if not b or b['hp']<=0 or b['spawn']>now or together.blocked(c,uid,target) or distance(a,b)>((profile[4] if pvp373.selected401(c,uid) else 3.2) if kind=='focus' else attack['range']):
+ selected=pvp373.selected401(c,uid)
+ focus_range=profile[4] if selected else 3.2
+ # Charged sword arts are bounded by the server-selected weapon and stored focus side.
+ if kind=='focus':
+  art=d.get('variant')
+  expected={'longsword':{'left':'waveH','right':'waveV'},'chainblade':{'left':'chainCyclone','right':'chainRise'}}.get(selected,{})
+  if expected.get(a['focus_side404']) and art==expected[a['focus_side404']]:
+   focus_range=6.0 if selected=='longsword' else 5.0
+ if not b or b['hp']<=0 or b['spawn']>now or together.blocked(c,uid,target) or distance(a,b)>(focus_range if kind=='focus' else attack['range']):
   pvp373.reset(c,uid)
   return 200,{'result':'miss','attack373':attack,'self':snapshot(c,uid,now)}
  guard=b['guard']>now
