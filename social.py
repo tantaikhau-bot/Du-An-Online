@@ -131,6 +131,7 @@ def handle(h,c,u,d):
   c.execute('INSERT INTO vehicle88(uid,kind) VALUES(?,?) ON CONFLICT(uid) DO UPDATE SET kind=excluded.kind WHERE vehicle88.kind IS NOT excluded.kind',(uid,vehicle))
   c.execute('INSERT INTO pet70(uid,kind) VALUES(?,?) ON CONFLICT(uid) DO UPDATE SET kind=excluded.kind WHERE pet70.kind IS NOT excluded.kind',(uid,pet))
   pvp370.motion_guard402(c,uid,x,y,now,d.get('pvp370') is True and not vehicle)
+  pvp370.hook_visual403(c,uid,x,y,now,d.get('pvp370') is True and not vehicle,d.get('hook403'))
   c.execute('INSERT OR REPLACE INTO presence VALUES(?,?,?,?,?)',(uid,x,y,a,now))
   pvp370.heartbeat(c,uid,d.get('pvp370') is True and not vehicle,now,preset,jump)
   c.execute('INSERT INTO motion68(uid,heading,moving,jump) VALUES(?,?,?,?) ON CONFLICT(uid) DO UPDATE SET heading=excluded.heading,moving=excluded.moving,jump=excluded.jump WHERE motion68.heading IS NOT excluded.heading OR motion68.moving IS NOT excluded.moving OR motion68.jump IS NOT excluded.jump',(uid,heading,moving,jump))
@@ -171,7 +172,7 @@ def handle(h,c,u,d):
    v.pop('target',None)
    players.append(v)
   fx=[dict(r) for r in c.execute("""SELECT f.uid,f.seq,f.kind,f.x,f.y,f.heading,f.created FROM combat_fx298 f JOIN presence p ON p.uid=f.uid WHERE f.uid!=? AND f.created>? AND p.area=0 AND p.seen>? AND f.uid NOT IN (SELECT uid FROM blocked) AND NOT EXISTS(SELECT 1 FROM ww_blocks b WHERE (b.owner=? AND b.target=f.uid) OR (b.owner=f.uid AND b.target=?)) AND ((f.x-?)/35.0)*((f.x-?)/35.0)+((f.y-?)/14.0)*((f.y-?)/14.0)<=400 ORDER BY f.created DESC LIMIT 12""",(uid,now-2,now-5,uid,uid,x,x,y,y))]
-  return reply(200,{'pvp370':pvp370.snapshot(c,uid,now),'opponents370':pvp370.opponents(c,uid,players,now),'peer_poses371':pvp370.peer_poses371(c,players,now),'combat_fx298':fx,'protocol270':3,'world_ms':int(time.time()*1000),'players':players,'match':target if mutually_ready(uid,target,action) else '', 'incoming':incoming[:10], 'near':nearby69(c,uid,now) if a==0 else [], 'outings':outings70(c,uid,now) if a==0 else []})
+  return reply(200,{'pvp370':pvp370.snapshot(c,uid,now),'opponents370':pvp370.opponents(c,uid,players,now),'peer_poses371':pvp370.peer_poses371(c,players,now),'visuals403':pvp370.visuals403(c,players,now),'combat_fx298':fx,'protocol270':3,'world_ms':int(time.time()*1000),'players':players,'match':target if mutually_ready(uid,target,action) else '', 'incoming':incoming[:10], 'near':nearby69(c,uid,now) if a==0 else [], 'outings':outings70(c,uid,now) if a==0 else []})
  if path=='/api/social/list':
   return reply(200,{'friends':[dict(r) for r in c.execute('SELECT f.sender,f.receiver,f.status,u.name,u.id FROM friends f JOIN users u ON u.id=CASE WHEN f.sender=? THEN f.receiver ELSE f.sender END WHERE f.sender=? OR f.receiver=?',(uid,uid,uid))], 'greetings':[dict(r) for r in c.execute('SELECT u.name,g.kind,g.created FROM greetings g JOIN users u ON u.id=g.sender WHERE g.receiver=? ORDER BY g.created DESC LIMIT 20',(uid,))]})
  if path=='/api/social/search':
