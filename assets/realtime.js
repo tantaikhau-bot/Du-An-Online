@@ -9,7 +9,7 @@
   if(last&&(s.t-last.t>4000||Math.hypot(s.x-last.x,s.z-last.z)>12))history.length=0;
   history.push({...s});while(history.length>8)history.shift();return true;
  }
- function sample(history,now,delay=850){
+ function sample(history,now,delay=850,prediction=150){
   if(!history.length||!finite(now))return null;
   const at=now-delay,first=history[0],last=history.at(-1);
   if(at<=first.t)return {...first};
@@ -19,7 +19,7 @@
   }
   const before=history.at(-2);let dx=0,dz=0;
   if(before&&last.moving&&last.t>before.t){
-   const extra=clamp(at-last.t,0,150),span=last.t-before.t;
+   const extra=clamp(at-last.t,0,clamp(finite(prediction)?prediction:150,0,240)),span=last.t-before.t;
    dx=(last.x-before.x)*extra/span;dz=(last.z-before.z)*extra/span;
    const length=Math.hypot(dx,dz);if(length>.65){dx*=.65/length;dz*=.65/length;}
   }
@@ -76,14 +76,14 @@
   if(!serverSnapshot134(state,history,{sample_ms:r.sample_ms,x,z,heading:r.heading,jump:r.jump,moving:r.moving,gait:r.gait109,action:r.action||'idle',vehicle:r.vehicle||''},r.worldMs121,r.received121,r.rtt134))return false;
   if(discontinuity||!finite(state.interval271)){state.interval271=750;state.jitter271=0}
   if(gap>0&&!discontinuity){const interval=clamp(gap,100,2500),arrival=finite(state.arrival271)?r.received121-state.arrival271:interval;state.interval271+=(interval-state.interval271)*.25;state.jitter271+=(clamp(Math.abs(arrival-gap),0,800)-state.jitter271)*.2}
-  state.arrival271=r.received121;state.delay271=clamp(state.interval271*1.15+state.jitter271*.8,350,1700);
+  state.arrival271=r.received121;state.delay271=clamp(state.interval271*1.05+state.jitter271*.9,350,1700);
   if(discontinuity)state.snap271=true;
   return true;
  }
  function pose271(state,history,now){
   if(!history.length||!finite(now))return null;
   const delay=finite(state.delay271)?state.delay271:850,at=now-delay,first=history[0],last=history.at(-1);
-  let p=sample(history,now,delay);if(!p)return null;
+  const prediction=clamp(160+(state.jitter271||0)*.15,150,240);let p=sample(history,now,delay,prediction);if(!p)return null;
   let gait=first.gait||0,discrete=first,velocity=0;
   if(at>=last.t){gait=last.gait||0;discrete=last;}
   else if(at>first.t)for(let i=1;i<history.length;i++){const b=history[i],a=history[i-1];if(at<=b.t){const k=clamp((at-a.t)/(b.t-a.t),0,1);gait=(a.gait||0)+((b.gait||0)-(a.gait||0))*k;discrete=k>=1?b:a;velocity=clamp((b.jump-a.jump)*1000/Math.max(1,b.t-a.t),-8,8);break}}
