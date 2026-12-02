@@ -45,7 +45,7 @@ const $=id=>document.getElementById(id), C=[
 ['Độc','#b8ee35','#bd65f6','Độc cầu','Độc vụ','Gây độc theo thời gian']];
 const paths=['Lua','Nuoc','Gio','Dat','Set','Cay','Anh-Sang','Bong-Toi','Bang','Doc'];
 let training=false,selected=0,screen='lobby',portraits={},keys=new Set(),pressed=new Set(),P,E,shots=[],particles=[],clock=90,round=1,scores=[0,0],running=false,paused=false,phase='idle',last=0,aiTime=0,shake=0,flash='',flashTime=0,mode='normal';
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), floor=458,W=1100,H=540,AW=9600;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), floor=458,W=1100,H=540,AW=2420;
 function show(id){screen=id;clearLocal();let full=$('fullBtn');full.style.top=id==='battle'?'auto':'14px';full.style.bottom=id==='battle'?'12px':'auto';if(id==='battle'){resetPerf();fitBattle()}document.querySelectorAll('.screen').forEach(s=>s.hidden=s.id!==id);keys.clear();pressed.clear();inputQueue=[];if(id!=='battle'){running=false;paused=false}}
 const keyList=[['A / D','Trái / phải'],['W','Nhảy 2 lần'],['S','Cúi'],['J','Đánh nhanh'],['K','Đánh mạnh'],['L','Lướt né'],['U','Kỹ năng 1'],['I','Tuyệt kỹ'],['O','Đỡ đòn'],['O + L','Thức tỉnh'],['O + I','Tuyệt kỹ']];
 $('keys').innerHTML=keyList.map(k=>'<div><kbd>'+k[0]+'</kbd> '+k[1]+'</div>').join('');
@@ -956,5 +956,13 @@ function terrainRelic(g,x,y,s,fill,edge){terrainPillar(g,x,y,s,fill,edge);g.save
 function drawTerrainProp(g,kind,x,y,s,theme){let [mid,light,warm,dark]=theme;g.save();g.globalAlpha=.88;if(kind===0)terrainRock(g,x,y,s,dark,mid);else if(kind===1)terrainPillar(g,x,y,s,mid,light);else if(kind===2)terrainTree(g,x,y,s,mid,light);else if(kind===3)terrainCrystal(g,x,y,s,light,warm);else terrainRelic(g,x,y,s,mid,warm);if(kind===3&&quality!=='low'){let glow=g.createRadialGradient(x,y-s*.55,2,x,y-s*.55,s*.9);glow.addColorStop(0,light+'44');glow.addColorStop(1,'transparent');circle(g,x,y-s*.55,s*.9,glow)}g.restore()}
 function drawVastTerrain(g){let half=W/(2*camera.z),left=Math.max(0,camera.x-half-terrainChunk),right=Math.min(AW,camera.x+half+terrainChunk),from=Math.floor(left/terrainChunk),to=Math.floor(right/terrainChunk),theme=terrainThemes[stageId]||terrainThemes[0],detail=quality==='low'?2:quality==='high'?5:3;g.save();let ground=g.createLinearGradient(0,floor-8,0,H);ground.addColorStop(0,theme[1]+'22');ground.addColorStop(.1,theme[3]+'55');ground.addColorStop(1,'#050a12');g.fillStyle=ground;g.fillRect(left,floor-8,right-left,H-floor+8);for(let c=from;c<=to;c++){let base=c*terrainChunk;for(let i=0;i<detail;i++){let seed=c*19+i*7+37,x=base+76+terrainHash(seed)*510,s=42+terrainHash(seed+2)*58,kind=Math.floor(terrainHash(seed+4)*5);if(Math.abs(x-AW/2)<240&&c===Math.floor(AW/2/terrainChunk))kind=0;drawTerrainProp(g,kind,x,floor+2,s,theme)}for(let i=0;i<5;i++){let seed=c*31+i*11+101,x=base+terrainHash(seed)*terrainChunk;line(g,[[x,floor+3],[x+45+terrainHash(seed+4)*70,H]],theme[1]+'55',1)}}for(let x=Math.ceil(left/terrainChunk)*terrainChunk;x<right;x+=terrainChunk){g.globalAlpha=.22;g.setLineDash([7,10]);line(g,[[x,floor-3],[x+42,H]],theme[2],1);g.setLineDash([])}g.restore()}
 const baseExpandedWorld=drawExpandedWorld;
-drawExpandedWorld=function(g,t){baseExpandedWorld(g,t);drawVastTerrain(g)};
+const arenaPlatforms=[
+ {x:AW/2-330,y:382,w:170},{x:AW/2+330,y:382,w:170},
+ {x:AW/2-155,y:304,w:155},{x:AW/2+155,y:304,w:155},
+ {x:AW/2,y:220,w:175}
+];
+function drawArenaPlatforms(g,t){let theme=terrainThemes[stageId]||terrainThemes[0],[mid,light,warm,dark]=theme;g.save();for(let p of arenaPlatforms){let h=14,glow=g.createLinearGradient(p.x-p.w/2,p.y-h,p.x+p.w/2,p.y+h);glow.addColorStop(0,dark);glow.addColorStop(.5,mid);glow.addColorStop(1,dark);g.fillStyle=glow;g.fillRect(p.x-p.w/2,p.y-h,p.w,h);g.strokeStyle=light;g.lineWidth=1.5;g.strokeRect(p.x-p.w/2,p.y-h,p.w,h);g.fillStyle=warm+'33';g.fillRect(p.x-p.w/2+5,p.y-h+3,p.w-10,2);for(let j=0;j<3;j++){let x=p.x-p.w*.32+j*p.w*.32,y=p.y-h-7;g.globalAlpha=.30+.14*Math.sin(t*3+j);circle(g,x,y,2+j%2,light)}g.globalAlpha=1;for(let side of [-1,1]){let x=p.x+side*(p.w*.5-11);g.strokeStyle=mid;g.lineWidth=3;g.beginPath();g.moveTo(x,p.y-h);g.lineTo(x+side*8,p.y+22);g.stroke()}}g.restore()}
+drawExpandedWorld=function(g,t){baseExpandedWorld(g,t);drawArenaPlatforms(g,t)};
+const baseUpdateF=updateF;
+updateF=function(f,dt){baseUpdateF(f,dt);if(f.vy<0)return;let landing=null;for(let p of arenaPlatforms)if(f.prevY<=p.y&&f.y>=p.y&&f.x>=p.x-p.w/2-19&&f.x<=p.x+p.w/2+19&&(landing===null||p.y<landing.y))landing=p;if(landing){f.y=landing.y;f.vy=0;f.jumps=0;f.airHits=0;f.land=.13;f.platformY=landing.y}else f.platformY=0;};
 </script></body></html>
