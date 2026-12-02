@@ -165,4 +165,25 @@ class PvPTests(unittest.TestCase):
   p.init(self.c)
   self.assertEqual(p.snapshot(self.c,'b',108)['heal_count'],2)
 
+ def test_arsenal401_allowlist_and_server_combo(self):
+  for variant,profile in p.pvp373.ARSENAL401.items():
+   with self.subTest(variant=variant):
+    self.c.execute('DELETE FROM pvp370');self.c.execute('DELETE FROM pvp373_combo');self.c.commit()
+    self.beat(100);self.beat(104)
+    def action(kind,t,**extra):
+     code,out=p.action(self.c,'a',{'kind':kind,'target':'b','damage':9999,**extra},t)
+     self.c.commit() if code==200 else self.c.rollback()
+     return code,out
+    self.assertEqual(action('equip',104,variant='invalid')[0],400)
+    self.assertEqual(action('equip',104,variant=variant)[0],200)
+    self.assertEqual(p.snapshot(self.c,'a',104)['variant401'],variant)
+    self.assertEqual(action('light',104.1,side='left')[0],409)
+    for i,side in enumerate(('left','left','right')):
+     code,out=action('light',104.5+i*.7,side=side,variant='invalid')
+     self.assertEqual(code,200)
+     self.assertEqual(out['attack373']['variant'],variant)
+     self.assertEqual(out['attack373']['combo'],profile[2 if side=='right' else 1][1 if i==1 else 0])
+     self.assertEqual(out['damage'],profile[3])
+    self.assertEqual(p.peer_poses371(self.c,[{'id':'a'}],106)[0]['variant'],variant)
+
 if __name__=='__main__':unittest.main(verbosity=2)
