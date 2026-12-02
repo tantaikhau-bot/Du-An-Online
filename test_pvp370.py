@@ -246,4 +246,20 @@ class PvPTests(unittest.TestCase):
   self.assertEqual(act('a','focus_start',108,side='left')[0],200)
   self.assertEqual(act('a','focus',109,tier=2)[1]['damage'],44)
 
+ def test_dash_stamina_reward_once_per_confirmed_dodge(self):
+  self.beat(104)
+  self.assertEqual(self.act('b','dodge',104)[0],200)
+  self.assertEqual(p.snapshot(self.c,'b',104)['dodge_reward405'],0)
+  self.assertEqual(self.act('a','light',104.1,'b')[1]['result'],'evaded')
+  self.assertEqual(p.snapshot(self.c,'b',104.1)['dodge_reward405'],1)
+  p.reward_dodge405(self.c,'b',104.2)
+  self.c.commit()
+  self.assertEqual(p.snapshot(self.c,'b',104.2)['dodge_reward405'],1)
+  self.assertEqual(self.act('b','dodge',105.0)[0],200)
+  self.assertEqual(self.act('a','light',105.1,'b')[1]['result'],'evaded')
+  self.assertEqual(p.snapshot(self.c,'b',105.1)['dodge_reward405'],2)
+  p.reward_dodge405(self.c,'b',106)
+  self.c.commit()
+  self.assertEqual(p.snapshot(self.c,'b',106)['dodge_reward405'],2)
+
 if __name__=='__main__':unittest.main(verbosity=2)
