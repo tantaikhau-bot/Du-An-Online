@@ -8,6 +8,7 @@ def init(c):
  pvp373.init(c)
  c.execute("""CREATE TABLE IF NOT EXISTS pvp370(uid TEXT PRIMARY KEY,hp INTEGER NOT NULL DEFAULT 100,kills INTEGER NOT NULL DEFAULT 0,death REAL NOT NULL DEFAULT 0,spawn REAL NOT NULL DEFAULT 0,seen REAL NOT NULL DEFAULT 0,next REAL NOT NULL DEFAULT 0,guard REAL NOT NULL DEFAULT 0,dodge REAL NOT NULL DEFAULT 0,stun REAL NOT NULL DEFAULT 0,rev INTEGER NOT NULL DEFAULT 0,event TEXT NOT NULL DEFAULT '',serial INTEGER NOT NULL DEFAULT 0,charge REAL NOT NULL DEFAULT 0)""")
 
+ c.execute('CREATE TABLE IF NOT EXISTS pvp402_motion(uid TEXT PRIMARY KEY,x REAL NOT NULL,y REAL NOT NULL,at REAL NOT NULL,until REAL NOT NULL DEFAULT 0)')
  # R8: migrate existing worlds without resetting HP or kills.
  columns={r[1] for r in c.execute('PRAGMA table_info(pvp370)')}
  for name,definition in [('armor','INTEGER NOT NULL DEFAULT 0'),('heal_count','INTEGER NOT NULL DEFAULT 3'),('armor_count','INTEGER NOT NULL DEFAULT 3'),('potion_next','REAL NOT NULL DEFAULT 0')]:
@@ -15,6 +16,17 @@ def init(c):
  # V37.1 visual state is separate from persistent HP and saves.
  c.execute("CREATE TABLE IF NOT EXISTS pvp371_pose(uid TEXT PRIMARY KEY,rev INTEGER NOT NULL,kind TEXT NOT NULL,at REAL NOT NULL)")
  
+def motion_guard402(c,uid,x,y,now,enabled):
+ # Presence remains available for social play. Untrusted motion cannot immediately participate in PvP.
+ old=c.execute('SELECT x,y,at,until FROM pvp402_motion WHERE uid=?',(uid,)).fetchone()
+ until=old['until'] if old else 0
+ if old and enabled:
+  elapsed=max(0,now-old['at'])
+  dist=math.hypot((x-old['x'])/35,(y-old['y'])/14)
+  if elapsed<=5 and dist>3+22*elapsed:until=max(until,now+4)
+ c.execute('INSERT INTO pvp402_motion(uid,x,y,at,until) VALUES(?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET x=excluded.x,y=excluded.y,at=excluded.at,until=excluded.until',(uid,x,y,now,until))
+ return until
+
 def heartbeat(c,uid,enabled,now,preset='m1',jump=0):
  if not enabled:
   c.execute('UPDATE pvp370 SET seen=0,guard=0,dodge=0,charge=0 WHERE uid=? AND seen!=0',(uid,))
@@ -30,12 +42,12 @@ def heartbeat(c,uid,enabled,now,preset='m1',jump=0):
 def snapshot(c,uid,now):
  r=c.execute('SELECT hp,armor,heal_count,armor_count,potion_next,kills,death,spawn,stun,rev,event,serial FROM pvp370 WHERE uid=? AND seen>?',(uid,now-4)).fetchone()
  if not r:return None
- return {**dict(r),'server_ms':int(now*1000),'arsenal401':True,'variant401':pvp373.selected401(c,uid)}
+ return {**dict(r),'server_ms':int(now*1000),'arsenal401':True,'variant401':pvp373.selected401(c,uid),'motion_blocked402':bool(c.execute('SELECT 1 FROM pvp402_motion WHERE uid=? AND until>?',(uid,now)).fetchone())}
 
 def opponents(c,uid,players,now):
  ids=[p['id'] for p in players[:100] if not p.get('vehicle')]
  if not ids:return []
- return [dict(r) for r in c.execute('SELECT uid AS id,hp,kills FROM pvp370 WHERE seen>? AND hp>0 AND spawn<=? AND uid IN ('+','.join('?' for _ in ids)+')',(now-4,now,*ids))]
+ return [dict(r) for r in c.execute('SELECT uid AS id,hp,kills FROM pvp370 WHERE seen>? AND hp>0 AND spawn<=? AND uid NOT IN (SELECT uid FROM pvp402_motion WHERE until>?) AND uid IN ('+','.join('?' for _ in ids)+')',(now-4,now,now,*ids))]
 
 # V37.2: time windows use server receipt time, never client timestamps.
 FOCUS_MIN=.30
@@ -60,7 +72,7 @@ def distance(a,b):
  return math.hypot((a['x']-b['x'])/35,(a['y']-b['y'])/14)
 
 def fighter(c,uid,now):
- return c.execute("""SELECT f.*,p.x,p.y FROM pvp370 f JOIN presence p ON p.uid=f.uid LEFT JOIN vehicle88 v ON v.uid=f.uid WHERE f.uid=? AND f.seen>? AND p.seen>? AND p.area=0 AND (v.kind IS NULL OR v.kind='') AND f.uid NOT IN (SELECT uid FROM blocked)""",(uid,now-4,now-4)).fetchone()
+ return c.execute("""SELECT f.*,p.x,p.y FROM pvp370 f JOIN presence p ON p.uid=f.uid LEFT JOIN vehicle88 v ON v.uid=f.uid WHERE f.uid=? AND f.seen>? AND p.seen>? AND p.area=0 AND (v.kind IS NULL OR v.kind='') AND f.uid NOT IN (SELECT uid FROM blocked) AND f.uid NOT IN (SELECT uid FROM pvp402_motion WHERE until>?)""",(uid,now-4,now-4,now)).fetchone()
 
 def _action370(c,uid,d,now):
  kind=d.get('kind')
