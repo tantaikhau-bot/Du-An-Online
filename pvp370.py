@@ -109,6 +109,7 @@ def _action370(c,uid,d,now):
   b=fighter(c,target,now)
   c.execute("UPDATE pvp370 SET gold_until404=0,gold_target404='',next=?,rev=rev+1,event='gold' WHERE uid=?",(now+.85,uid))
   if not b or b['hp']<=0 or b['spawn']>now or distance(a,b)>3.8 or together.blocked(c,uid,target):return 200,{'result':'miss','self':snapshot(c,uid,now)}
+  if b['dodge']>now:return 200,{'result':'evaded','self':snapshot(c,uid,now)}
   damage=48;absorbed=min(b['armor'],damage);hp=max(0,b['hp']-damage+absorbed)
   c.execute("UPDATE pvp370 SET hp=?,armor=armor-?,death=?,stun=MAX(stun,?),rev=rev+1,event=? WHERE uid=?",(hp,absorbed,now+5 if hp==0 else 0,now+.45,'down' if hp==0 else 'hurt',target))
   if hp==0:c.execute('UPDATE pvp370 SET kills=kills+1 WHERE uid=?',(uid,))
@@ -162,14 +163,14 @@ def _action370(c,uid,d,now):
  c.execute('UPDATE pvp370 SET next=?,guard=?,dodge=?,charge=0,rev=rev+1,event=? WHERE uid=?',(now+cd,now+GUARD_TIME if kind=='guard' else 0,now+DODGE_TIME if kind=='dodge' else 0,kind,uid))
  if kind in ('guard','dodge'):return 200,{'result':kind,'self':snapshot(c,uid,now)}
  b=fighter(c,target,now) if target and target!=uid else None
- if not b or b['hp']<=0 or b['spawn']>now or together.blocked(c,uid,target) or distance(a,b)>(3.2 if kind=='focus' else attack['range']):
+ if not b or b['hp']<=0 or b['spawn']>now or together.blocked(c,uid,target) or distance(a,b)>((profile[4] if pvp373.selected401(c,uid) else 3.2) if kind=='focus' else attack['range']):
   pvp373.reset(c,uid)
   return 200,{'result':'miss','attack373':attack,'self':snapshot(c,uid,now)}
  guard=b['guard']>now
  perfect=guard and b['guard']-now>=GUARD_TIME-PARRY_TIME-1e-6
  charge=charging372(b,now)
  outcome,damage=resolve(kind,guard,b['dodge']>now,charge,perfect,charge and now-b['charge']>=FOCUS_MIN-1e-6)
- if kind=='focus' and damage and now-a['charge']>=FOCUS_TWO404:damage=44
+ if kind=='focus' and damage and now-a['charge']>=FOCUS_TWO404 and d.get('tier',2)==2:damage=44
  if attack and damage:damage=attack['damage']
  if attack and damage:pvp373.commit_hit(c,uid,target,now,attack)
  elif attack:pvp373.reset(c,uid)
@@ -197,7 +198,7 @@ def action(c,uid,d,now):
  kind=d['kind']
  if kind in ('heal','armor','equip','knife_fire','focus_cancel'):return code,result
  outcome=result['result']
- mark_pose371(c,uid,'stagger' if outcome in ('parried','clash') else 'light' if kind=='knife_hit' else kind,now)
+ mark_pose371(c,uid,'stagger' if outcome in ('parried','clash') else 'light' if kind=='knife_hit' else 'gold' if kind=='gold' else kind,now)
  attack=result.get('attack373')
  if attack:pvp373.pose(c,uid,result['self']['rev'],attack)
  target=d.get('target','')
