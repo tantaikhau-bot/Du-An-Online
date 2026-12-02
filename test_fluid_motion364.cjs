@@ -10,5 +10,5 @@ const b=fluidBody364(pose,base(),true);assert(b.width>.18&&b.width<=.48);assert(
 assert.deepEqual(fluidBody364(pose,base(),false),base());
 for(const progress of [0,.1,.25,.5,.75,.9,1]){const b=fluidBody364({...pose,progress},base(),true);for(const v of Object.values(b))assert(Number.isFinite(v));assert(Math.abs(b.hipYaw)<=.035);}
 assert.equal(fluidBody364({...pose,progress:0},base(),true).hipYaw,0);
-const html=fs.readFileSync('index.html','utf8');assert(html.includes("BUILD62='38.1-smart-frame-pacing'"));assert(html.includes('vrm-character.js?v=3900'));
+const html=fs.readFileSync('index.html','utf8');assert(html.includes("BUILD62='38.1-smart-frame-pacing'"));assert(html.includes('vrm-character.js?v=3910'));
 console.log('V38.1 grounded stance, transition bounds and counterweight PASS');
