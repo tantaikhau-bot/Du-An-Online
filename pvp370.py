@@ -57,7 +57,7 @@ def heartbeat(c,uid,enabled,now,preset='m1',jump=0):
  pvp373.heartbeat(c,uid,True,preset,jump,serial)
 
 def snapshot(c,uid,now):
- r=c.execute('SELECT hp,armor,heal_count,armor_count,potion_next,kills,death,spawn,stun,rev,event,serial,charge,guard,gold_until404,disarm_until404 FROM pvp370 WHERE uid=? AND seen>?',(uid,now-4)).fetchone()
+ r=c.execute('SELECT hp,armor,heal_count,armor_count,potion_next,kills,death,spawn,stun,rev,event,serial,charge,guard,gold_until404,disarm_until404,gold_target404 FROM pvp370 WHERE uid=? AND seen>?',(uid,now-4)).fetchone()
  if not r:return None
  return {**dict(r),'server_ms':int(now*1000),'arsenal401':True,'projectile403':True,'armor404':True,'variant401':pvp373.selected401(c,uid),'motion_blocked402':bool(c.execute('SELECT 1 FROM pvp402_motion WHERE uid=? AND until>?',(uid,now)).fetchone())}
 
@@ -94,12 +94,15 @@ def fighter(c,uid,now):
 
 def _action370(c,uid,d,now):
  kind=d.get('kind')
- if not isinstance(kind,str) or kind not in ('light','focus_start','focus','guard','dodge','heal','armor','equip','knife_fire','knife_hit','gold'):return 400,{'error':'Đòn đánh không hợp lệ'}
+ if not isinstance(kind,str) or kind not in ('light','focus_start','focus','guard','dodge','heal','armor','equip','knife_fire','knife_hit','gold','focus_cancel'):return 400,{'error':'Đòn đánh không hợp lệ'}
  target=d.get('target','')
  if not isinstance(target,str) or len(target)>100:return 400,{'error':'Mục tiêu không hợp lệ'}
  c.execute('BEGIN IMMEDIATE')
  a=fighter(c,uid,now)
  if not a or a['hp']<=0 or a['spawn']>now or a['stun']>now:return 409,{'error':'Chưa sẵn sàng giao chiến'}
+ if kind=='focus_cancel':
+  c.execute("UPDATE pvp370 SET charge=0,rev=rev+1,event='idle' WHERE uid=?",(uid,))
+  return 200,{'result':'focus_cancel','self':snapshot(c,uid,now)}
  if a['disarm_until404']>now and kind not in ('dodge','heal','armor'):return 409,{'error':'Đang mất vũ khí'}
  if kind=='gold':
   if a['gold_until404']<=now or a['gold_target404']!=target:return 409,{'error':'Chưa có bá thể vàng'}
@@ -192,7 +195,7 @@ def action(c,uid,d,now):
  code,result=_action370(c,uid,d,now)
  if code!=200:return code,result
  kind=d['kind']
- if kind in ('heal','armor','equip','knife_fire'):return code,result
+ if kind in ('heal','armor','equip','knife_fire','focus_cancel'):return code,result
  outcome=result['result']
  mark_pose371(c,uid,'stagger' if outcome in ('parried','clash') else 'light' if kind=='knife_hit' else kind,now)
  attack=result.get('attack373')
