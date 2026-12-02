@@ -19,3 +19,16 @@ assert(h.includes("hookGear408.userData.muzzle.getWorldPosition(v.muzzle)"));
 assert(h.includes("hookHead408.quaternion.setFromUnitVectors(v.axis,v.dir)"));
 assert(h.includes("const rings=17,sides=6"));
 console.log('R15.4: Q-only marker contract, aim pose, cable sag bounds and fixed mesh budget PASS');
+
+const choice410=fn('climbChoice410'),step410=fn('climbStep410'),rescue410=fn('frameRescue410');
+const tree410={x:1.1,z:0,r:.5},opposite410={x:-1.1,z:0,r:.5};
+assert.equal(choice410({x:0,z:0},{x:1,z:0},[tree410,opposite410],.3),tree410);
+assert.equal(choice410({x:0,z:0},{x:0,z:1},[tree410],.3),null);
+assert.equal(choice410({x:-5,z:0},{x:1,z:0},[tree410],.3),null);
+assert.equal(choice410({x:.8,z:0},{x:1,z:0},[tree410],.3),null);
+for(const hz of [20,30,60,90,120]){let speed=0,dist=0;for(let i=0;i<hz;i++){const q=step410(speed,1,1000/hz);speed=q.speed;dist+=q.delta;}assert(speed>3.1&&speed<=3.15);assert(dist>2.7&&dist<3.15);for(let i=0;i<hz;i++)speed=step410(speed,0,1000/hz).speed;assert(speed<.001);for(let i=0;i<hz;i++)speed=step410(speed,-1,1000/hz).speed;assert(speed< -2.39&&speed>=-2.4);}
+const rescueState410={};assert.equal(rescue410(rescueState410,0),true);assert.equal(rescue410(rescueState410,1000),true);assert.equal(rescue410(rescueState410,2000),false);assert.equal(rescue410(rescueState410,33000),true);
+const flow410=require('./assets/vrm-character.js').actionFlow410;
+for(const hz of [20,30,60,120])for(const kind of ['strike','spin','fire','ice','storm','ultimate']){const st={};for(let i=0;i<=hz;i++){const v=flow410(st,{kind,progress:i/hz,impact:.5,weapon:'sword'},1/hz);assert(v.every(x=>Number.isFinite(x)&&Math.abs(x)<.25));}for(let i=0;i<hz;i++)flow410(st,null,1/hz);assert(st.v.every(x=>Math.abs(x)<.001));}
+assert(h.includes("iterations410++<24"));assert(h.includes("trackSteps410++<24"));assert(h.includes("now-stability410.lastCallback>2200"));assert(h.includes("leaveClimb410(performance.now(),true)"));
+console.log('R15.6: climb proximity/direction, 5 refresh rates, retry budget and 24 skill flow profiles PASS');
