@@ -179,7 +179,11 @@ class PvPTests(unittest.TestCase):
     self.assertEqual(p.snapshot(self.c,'a',104)['variant401'],variant)
     self.assertEqual(action('light',104.1,side='left')[0],409)
     for i,side in enumerate(('left','left','right')):
-     code,out=action('light',104.5+i*.7,side=side,variant='invalid')
+     t=104.5+i*.7
+     if variant=='throwknife':
+      self.assertEqual(action('knife_fire',t,side=side)[0],200)
+      code,out=action('knife_hit',t+.12,side=side,variant='invalid')
+     else:code,out=action('light',t,side=side,variant='invalid')
      self.assertEqual(code,200)
      self.assertEqual(out['attack373']['variant'],variant)
      self.assertEqual(out['attack373']['combo'],profile[2 if side=='right' else 1][1 if i==1 else 0])
@@ -200,5 +204,26 @@ class PvPTests(unittest.TestCase):
   self.beat(110)
   self.assertFalse(p.snapshot(self.c,'a',110)['motion_blocked402'])
   self.assertEqual(self.act('a','light',110,'b')[1]['result'],'hit')
+
+ def test_knife403_authoritative_timing(self):
+  self.beat(104)
+  def act(kind,t,**d):
+   code,out=p.action(self.c,'a',{'kind':kind,'target':'b','damage':9999,**d},t)
+   self.c.commit() if code==200 else self.c.rollback()
+   return code,out
+  self.assertEqual(act('equip',104,variant='throwknife')[0],200)
+  self.assertEqual(act('light',104.3)[0],409)
+  self.assertEqual(act('knife_fire',104.4)[0],200)
+  self.assertEqual(act('knife_hit',104.41)[0],409)
+  self.assertEqual(act('knife_hit',104.51)[1]['damage'],13)
+  self.assertEqual(act('knife_hit',104.8)[0],409)
+  self.assertEqual(p.snapshot(self.c,'b',104.8)['hp'],87)
+  self.assertEqual(act('knife_fire',105.2)[0],200)
+  self.beat(105.3,105)
+  self.assertEqual(act('knife_hit',105.4)[1]['result'],'miss')
+  self.assertEqual(p.snapshot(self.c,'b',105.4)['hp'],87)
+  p.hook_visual403(self.c,'a',0,0,105.5,True,{'x':35,'y':0,'height':2})
+  self.assertTrue(any(r['kind']=='hook' for r in p.visuals403(self.c,[{'id':'a'}],105.6)))
+  self.assertFalse(any(r['kind']=='hook' for r in p.visuals403(self.c,[{'id':'a'}],107)))
 
 if __name__=='__main__':unittest.main(verbosity=2)
