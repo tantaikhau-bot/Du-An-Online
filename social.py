@@ -130,6 +130,7 @@ def handle(h,c,u,d):
   if action in ('hand','photo','hug','duet') and (moving or jump>.05 or vehicle):action='idle';target=''
   c.execute('INSERT INTO vehicle88(uid,kind) VALUES(?,?) ON CONFLICT(uid) DO UPDATE SET kind=excluded.kind WHERE vehicle88.kind IS NOT excluded.kind',(uid,vehicle))
   c.execute('INSERT INTO pet70(uid,kind) VALUES(?,?) ON CONFLICT(uid) DO UPDATE SET kind=excluded.kind WHERE pet70.kind IS NOT excluded.kind',(uid,pet))
+  pvp370.motion_guard402(c,uid,x,y,now,d.get('pvp370') is True and not vehicle)
   c.execute('INSERT OR REPLACE INTO presence VALUES(?,?,?,?,?)',(uid,x,y,a,now))
   pvp370.heartbeat(c,uid,d.get('pvp370') is True and not vehicle,now,preset,jump)
   c.execute('INSERT INTO motion68(uid,heading,moving,jump) VALUES(?,?,?,?) ON CONFLICT(uid) DO UPDATE SET heading=excluded.heading,moving=excluded.moving,jump=excluded.jump WHERE motion68.heading IS NOT excluded.heading OR motion68.moving IS NOT excluded.moving OR motion68.jump IS NOT excluded.jump',(uid,heading,moving,jump))
