@@ -36,7 +36,10 @@ const mime=p=>p.endsWith('.js')?'application/javascript':p.endsWith('.html')?'te
       const response=await route.fetch({url:local+u.pathname+u.search,timeout:30000});return route.fulfill({response});
     });
     await page.goto(url+'?gfx=balanced',{waitUntil:'domcontentloaded',timeout:90000});
-    assert.match(await page.title(),/V38\.1 · Smart Frame Pacing Engine/);
+    // The built Pages and Render title must match the current source release, not an obsolete revision.
+    const expectedTitle=fs.readFileSync('index.html','utf8').match(/<title>([^<]+)<\/title>/i)?.[1].replace(/&amp;/g,'&');
+    assert.ok(expectedTitle?.startsWith('WISH WORLD V38.1'));
+    assert.equal(await page.title(),expectedTitle);
     try{
       await page.waitForFunction(()=>window.wwGraphics59?.stage==='running'||window.wwGraphics59?.engine==='failed',{},{timeout:120000});
       const boot=await page.evaluate(()=>{const g=window.wwGraphics59||{};return {engine:g.engine,stage:g.stage,error:g.error,patch:g.patch}});
