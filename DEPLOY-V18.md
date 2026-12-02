@@ -15,7 +15,7 @@ Tạo bản sao bằng Admin. Bản sao nằm tại /data/backups trong volume g
 Khôi phục thử: `python restore.py backups/TEN-FILE.sqlite3 restored.sqlite3` trên máy riêng. Công cụ không ghi đè dữ liệu hiện có. Trước khi phục hồi production cần dừng máy chủ, sao lưu toàn bộ volume, thay thế DB offline (không giữ WAL/SHM cũ), kiểm tra quyền sở hữu uid 10001, khởi động và xác minh. Không dùng `docker compose down -v` vì xóa volume.
 
 ## Kiểm thử
-Chạy `python test_api.py`, `python test_beta.py`, `python test_friendship.py`, `python test_festival.py`, `python test_referral.py`, `python test_royal.py`, `node test_home.js`, `node test_companions.js` trong thư mục dự án. Khi server cục bộ chạy: `python load_test.py --requests 300 --workers 20`. Chỉ thử tải localhost.
+Chạy `python -m tests.test_api`, `python -m tests.test_beta`, `python -m tests.test_friendship`, `python -m tests.test_festival`, `python -m tests.test_referral`, `python -m tests.test_royal`, `node tests/test_home.js`, `node tests/test_companions.js` trong thư mục dự án. Khi server cục bộ chạy: `python load_test.py --requests 300 --workers 20`. Chỉ thử tải localhost.
 Kết quả phiên này: 300/300 HTTP thành công, 140.2 req/s, p50 3.8 ms, p95 38.3 ms. Đây là tải đọc /play và /healthz, không đại diện cho Multiplayer hoặc VPS thật. Khôi phục sang DB mới đã chạy thành công với DB thử nghiệm. Docker không có trong môi trường kiểm thử, nên chưa chạy container hoặc cấp HTTPS thật.
 
 ## Giới hạn

@@ -1,23 +1,23 @@
-=== test_api.py
+=== tests/test_api.py
 PASS: presence, position validation, search, invites, acceptance authorization, greetings, reporting, removal
 PASS: server wallet, isolation, welcome once, price authority, ownership, insufficient balance, sandbox order, admin authorization, duplicate credit, persistence, local save separation
 PASS: admin authorization, dashboard, report review, session revocation, block/unblock, notices, moderation, audit, logout
 PASS: registration, login/logout, authorization, isolation, revision conflicts, community posting/deletion, cooldown, restart persistence
-=== test_beta.py
+=== tests/test_beta.py
 PASS: landing/play/legal routes, security headers, backup authorization, database integrity, no public backup access, admin rate limit
-=== test_festival.py
+=== tests/test_festival.py
 PASS: admin authorization, event validation, scheduling, task verification, isolation, concurrent claim, wallet, persistence, closure
-=== test_friendship.py
+=== tests/test_friendship.py
 PASS: garden validation, privacy, friendship authorization, unique likes, notes, gift limits, inbox isolation, restart persistence
-=== test_payment.py
+=== tests/test_payment.py
 PASS payment: signatures, amount, expiry, concurrency, replay, admin authorization and reconciliation
-=== test_referral.py
+=== tests/test_referral.py
 PASS referral: link, invalid code, qualification, concurrent claim, wallet, admin authorization, persistence
-=== test_royal.py
+=== tests/test_royal.py
 PASS royal: authorization, pricing, concurrent purchases, isolation, persistence, expiry and renewal
-=== test_companions.js
+=== tests/test_companions.js
 PASS: individual companion progress and legacy migration
-=== test_home.js
+=== tests/test_home.js
 PASS: migration, placement, price, collision, rotation, storage, bounds, house limit, serialization
 
 Browser smoke test:

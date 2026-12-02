@@ -21,5 +21,5 @@ Status: V10.0 Foundation beta. This file is a development specification, not a c
 - Same spawn, route, graphics mode, device and browser for before/after comparison; log FPS median/p95 frame time, canvas dimensions, draw calls, triangles and errors for at least 60 seconds.
 - Test default mobile balanced, battery, and HD; portrait and landscape, browser and in-app browser. Do not promise 30/45/60 FPS until measured.
 - Test all existing interaction flows, save/load/restore, two-account visibility, chat, vehicle and ceremony. Test network interruption and private-area visibility.
-- Run node test_graphics100.cjs and python -m unittest discover on a checkout; run browser smoke tests before production deploy.
+- Run node tests/test_graphics100.cjs and python -m unittest discover on a checkout; run browser smoke tests before production deploy.
 - Export local JSON before deploying free Render; free disk may be ephemeral. Keep payment disabled. No paid hosting/storage provisioned by this release.

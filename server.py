@@ -381,7 +381,7 @@ class Handler(BaseHTTPRequestHandler):
   except Exception as e:print(type(e).__name__,flush=True);self.reply(500,{'error':'Lỗi máy chủ'})
 if __name__=='__main__':
  validate_release()
- import test_together,test_guild,test_http_assets,test_release347;test_together.smoke();test_guild.smoke();test_http_assets.smoke();test_release347.smoke()
+ from tests import test_together,test_guild,test_http_assets,test_release347;test_together.smoke();test_guild.smoke();test_http_assets.smoke();test_release347.smoke()
  init()
  if os.environ.get('RENDER')=='true' and 'WISH_DB' not in os.environ:print('WARNING: SQLite uses the deployment filesystem; configure durable storage before production use.',flush=True)
  port=int(os.environ.get('PORT','8080'));print(f'WISH WORLD: http://127.0.0.1:{port}',flush=True);BoundedServer((os.environ.get('HOST','127.0.0.1'),port),Handler).serve_forever()

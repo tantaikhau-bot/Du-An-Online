@@ -17,4 +17,4 @@ Webhook nội bộ POST /api/payment/sandbox-webhook dùng HMAC-SHA256, timestam
 - Sao lưu DB trước khi nâng cấp; kiểm thử trình duyệt và tải multiplayer trước khi mở công khai.
 
 ## Kiểm thử
-`python test_payment.py` chạy trên DB tạm, không dùng dữ liệu thật.
+`python -m tests.test_payment` chạy trên DB tạm, không dùng dữ liệu thật.

@@ -18,60 +18,60 @@ jobs:
         with:
           node-version: '22'
       - run: python -m compileall -q .
-      - run: python test_release347.py
-      - run: python test_release3520.py
-      - run: python -m unittest test_stability
-      - run: node test_peer_cleanup357.cjs
-      - run: node test_housing358.cjs
-      - run: node test_ready359.cjs
-      - run: node test_fortress3510.cjs
-      - run: node test_environment3511.cjs
-      - run: node test_desktop_pressure3511.cjs
-      - run: node test_animation3512.cjs
-      - run: node test_character3523.cjs
+      - run: python -m tests.test_release347
+      - run: python -m tests.test_release3520
+      - run: python -m unittest tests.test_stability
+      - run: node tests/test_peer_cleanup357.cjs
+      - run: node tests/test_housing358.cjs
+      - run: node tests/test_ready359.cjs
+      - run: node tests/test_fortress3510.cjs
+      - run: node tests/test_environment3511.cjs
+      - run: node tests/test_desktop_pressure3511.cjs
+      - run: node tests/test_animation3512.cjs
+      - run: node tests/test_character3523.cjs
       - run: npm install --no-save --no-package-lock three@0.164.1
-      - run: node test_original3524.cjs
-      - run: node test_skeletal3525.cjs
-      - run: node test_fluid3526.cjs
-      - run: node test_restore3527.cjs
-      - run: node test_avatar3528.cjs
-      - run: node test_performance3529.cjs
-      - run: node test_motion3531.cjs
-      - run: node test_motion3532.cjs
-      - run: node test_motion3533.cjs
-      - run: node test_motion3534.cjs
-      - run: node test_motion3535.cjs
-      - run: node test_motion3536.cjs
-      - run: python -m unittest test_audio3529
-      - run: node test_lighting3513.cjs
-      - run: node test_startup3521.cjs
-      - run: node test_adaptive380.cjs
-      - run: node test_smart_pacing381.cjs
-      - run: node test_high_refresh382.cjs
-      - run: node test_action_camera383.cjs
-      - run: node test_action_combat384.cjs
-      - run: node test_action_interface386.cjs
-      - run: node test_dash_camera387.cjs
-      - run: node test_combat_hud388.cjs
-      - run: node test_movement_grapple389.cjs
-      - run: node test_traversal390.cjs
-      - run: node test_human_motion392.cjs
-      - run: node test_grapple_arsenal393.cjs
-      - run: node test_clarity3522.cjs
-      - run: node test_performance3514.cjs
-      - run: node test_world_quality3515.cjs
-      - run: python test_foundation350.py
-      - run: node test_performance349.cjs
-      - run: node test_character352.cjs
-      - run: node test_mobile_quality355.cjs
-      - run: node test_graphics100.cjs
-      - run: node test_multiplayer270.cjs
-      - run: node test_world245.cjs
-      - run: python -m unittest test_combat281
-      - run: python test_http_assets.py
-      - run: python test_together.py
-      - run: python test_guild.py
+      - run: node tests/test_original3524.cjs
+      - run: node tests/test_skeletal3525.cjs
+      - run: node tests/test_fluid3526.cjs
+      - run: node tests/test_restore3527.cjs
+      - run: node tests/test_avatar3528.cjs
+      - run: node tests/test_performance3529.cjs
+      - run: node tests/test_motion3531.cjs
+      - run: node tests/test_motion3532.cjs
+      - run: node tests/test_motion3533.cjs
+      - run: node tests/test_motion3534.cjs
+      - run: node tests/test_motion3535.cjs
+      - run: node tests/test_motion3536.cjs
+      - run: python -m unittest tests.test_audio3529
+      - run: node tests/test_lighting3513.cjs
+      - run: node tests/test_startup3521.cjs
+      - run: node tests/test_adaptive380.cjs
+      - run: node tests/test_smart_pacing381.cjs
+      - run: node tests/test_high_refresh382.cjs
+      - run: node tests/test_action_camera383.cjs
+      - run: node tests/test_action_combat384.cjs
+      - run: node tests/test_action_interface386.cjs
+      - run: node tests/test_dash_camera387.cjs
+      - run: node tests/test_combat_hud388.cjs
+      - run: node tests/test_movement_grapple389.cjs
+      - run: node tests/test_traversal390.cjs
+      - run: node tests/test_human_motion392.cjs
+      - run: node tests/test_grapple_arsenal393.cjs
+      - run: node tests/test_clarity3522.cjs
+      - run: node tests/test_performance3514.cjs
+      - run: node tests/test_world_quality3515.cjs
+      - run: python -m tests.test_foundation350
+      - run: node tests/test_performance349.cjs
+      - run: node tests/test_character352.cjs
+      - run: node tests/test_mobile_quality355.cjs
+      - run: node tests/test_graphics100.cjs
+      - run: node tests/test_multiplayer270.cjs
+      - run: node tests/test_world245.cjs
+      - run: python -m unittest tests.test_combat281
+      - run: python -m tests.test_http_assets
+      - run: python -m tests.test_together
+      - run: python -m tests.test_guild
 
       - run: npm install --no-save --no-package-lock playwright@1.51.1
       - run: npx playwright install --with-deps chromium
-      - run: node test_mobile_hud348.cjs
+      - run: node tests/test_mobile_hud348.cjs
