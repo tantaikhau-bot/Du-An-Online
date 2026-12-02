@@ -766,14 +766,13 @@
   }
   // R14.2: bounded, time-based momentum layer before the existing quaternion filter and foot IK.
   const mass396=a.massCombat396??={hip:0,chest:0,lean:0,wrist:0,knee:0};
-  const attack396=!socialBlocked256&&combat?.kind==='strike'&&!!combat.variant393;
+  const attack396=detail===0&&!socialBlocked256&&combat?.kind==='strike'&&!!combat.variant393;
   const weight396=attack396?(['horseblade','greatblade','umbrella'].includes(combat.variant393)?1.35:['dagger','fist','nunchaku'].includes(combat.variant393)?.65:1):0;
   const p396=Math.max(0,Math.min(1,combat?.progress||0)),h396=Math.max(.18,Math.min(.82,combat?.impact||.45)),dir396=(combat?.combo|0)%2?-1:1;
   const load396=ease3526(p396/Math.max(.1,h396*.7))*(1-ease3526((p396-h396*.65)/.22)),cut396=ease3526((p396-h396*.65)/.22)*(1-ease3526((p396-.72)/.28));
   const air396=!!(combat?.airborne||combat?.air323||gp),response396=1-Math.exp(-Math.max(0,Math.min(.1,dt))/(weight396>1?.085:.055));
-  const goals396={hip:weight396*dir396*(cut396*.13-load396*.10),chest:weight396*dir396*(cut396*.20-load396*.13),lean:weight396*(load396*.06+cut396*.12),wrist:weight396*dir396*(cut396*.19-load396*.09),knee:air396?0:weight396*(load396*.10+cut396*.045)};
-  for(const key of Object.keys(goals396))mass396[key]+=(goals396[key]-mass396[key])*response396;
-  if(!socialBlocked256&&(attack396||Object.values(mass396).some(v=>Math.abs(v)>.002))){const add396=(name,x,y,z)=>{const n=boneNode356(name);if(n){n.rotation.x+=x;n.rotation.y+=y;n.rotation.z+=z;}};add396('hips',0,mass396.hip,0);add396('spine',sign*mass396.lean,-mass396.hip*.45,0);add396('chest',0,mass396.chest,0);add396('rightShoulder',-sign*mass396.lean*.5,mass396.chest*.24,0);add396('rightLowerArm',-sign*mass396.lean*.45,0,0);add396('rightHand',0,0,mass396.wrist);if(combat?.weapon==='dual')add396('leftHand',0,0,-mass396.wrist*.7);if(!air396&&grounded364&&hips){hips.position.y-=Math.max(0,mass396.knee)*.12;for(const side of ['left','right'])add396(side+'LowerLeg',sign*mass396.knee,0,0);}}
+  mass396.hip+=(weight396*dir396*(cut396*.13-load396*.10)-mass396.hip)*response396;mass396.chest+=(weight396*dir396*(cut396*.20-load396*.13)-mass396.chest)*response396;mass396.lean+=(weight396*(load396*.06+cut396*.12)-mass396.lean)*response396;mass396.wrist+=(weight396*dir396*(cut396*.19-load396*.09)-mass396.wrist)*response396;mass396.knee+=((air396?0:weight396*(load396*.10+cut396*.045))-mass396.knee)*response396;
+  if(!socialBlocked256&&(attack396||Math.max(Math.abs(mass396.hip),Math.abs(mass396.chest),Math.abs(mass396.lean),Math.abs(mass396.wrist),Math.abs(mass396.knee))>.002)){const add396=(name,x,y,z)=>{const n=boneNode356(name);if(n){n.rotation.x+=x;n.rotation.y+=y;n.rotation.z+=z;}};add396('hips',0,mass396.hip,0);add396('spine',sign*mass396.lean,-mass396.hip*.45,0);add396('chest',0,mass396.chest,0);add396('rightShoulder',-sign*mass396.lean*.5,mass396.chest*.24,0);add396('rightLowerArm',-sign*mass396.lean*.45,0,0);add396('rightHand',0,0,mass396.wrist);if(combat?.weapon==='dual')add396('leftHand',0,0,-mass396.wrist*.7);if(!air396&&grounded364&&hips){hips.position.y-=Math.max(0,mass396.knee)*.12;for(const side of ['left','right'])add396(side+'LowerLeg',sign*mass396.knee,0,0);}}
   // R14.4: landing absorption based on measured fall impact, before pose filtering.
   if(detail===0&&mode!=='ride'&&!combat&&!gp&&(j.land||0)>0&&(j.height||0)<.02){
    const impact398=Math.max(0,Math.min(1,j.landingImpact392||0)),env398=WWMotion.landingEnvelope252(j.land),moving398=(j.speed||0)>1.1,heavy398=impact398>.55,lead398=(j.turn||0)<0?'left':'right';
@@ -782,6 +781,16 @@
    const add398=(name,x,y,z)=>{const b=boneNode356(name);if(b){b.rotation.x+=x;b.rotation.y+=y;b.rotation.z+=z;}};
    add398('spine',sign*env398*(heavy398?.32:.12),0,0);add398('chest',sign*env398*(heavy398?.15:.06),0,0);
    for(const side of ['left','right']){const bias=moving398&&!heavy398?(side===lead398?1.2:.55):1;add398(side+'UpperLeg',-sign*crouch398*2.4*bias,0,0);add398(side+'LowerLeg',sign*crouch398*4.1*bias,0,0);add398(side+'Foot',-sign*crouch398*1.2*bias,0,0);}
+  }
+  // R14.6: directional recoil supplements the existing hurt/stagger/down/recover clips.
+  if(detail===0&&!socialBlocked256&&['hurt','stagger'].includes(combat?.kind)&&Number.isFinite(combat.force400)){
+   const p400=Math.max(0,Math.min(1,combat.progress||0)),strength400=Math.max(.25,Math.min(1,combat.force400)),env400=ease3526(p400/.16)*(1-ease3526((p400-.30)/.70))*strength400,front400=combat.front400||0,side400=combat.lateral400||0;
+   const add400=(name,x,y,z)=>{const n=boneNode356(name);if(n){n.rotation.x+=x;n.rotation.y+=y;n.rotation.z+=z;}};
+   add400('hips',-sign*front400*.10*env400,side400*.12*env400,side400*.08*env400);
+   add400('spine',-sign*front400*.24*env400,side400*.15*env400,side400*.14*env400);
+   add400('chest',-sign*front400*.16*env400,side400*.12*env400,side400*.08*env400);
+   add400('neck',sign*front400*.12*env400,-side400*.10*env400,-side400*.10*env400);
+   if(grounded364){add400('leftLowerLeg',sign*.13*env400,0,0);add400('rightLowerLeg',sign*.13*env400,0,0);}
   }
   const engaged308=(!!combat||bw320>.005||grab390>.005||crouchWeight389>.005||['drawing','stowing'].includes(j.draw3523?.phase))&&!socialBlocked256,blend308=1-Math.exp(-Math.min(dt,.08)/(engaged308?(combat?.weapon==='great'?.060:combat?.weapon==='dual'?.030:.043):.10));
   const transition=transition3526(a.flowTransition3526??={},combat,dt,socialBlocked256),recoveryPhase=recovery3532(a.recovery3532??={},combat,dt,socialBlocked256||!['idle','walk','run'].includes(mode)||['drawing','stowing'].includes(j.draw3523?.phase),a.weight,a.recoveryOut3532??={});
