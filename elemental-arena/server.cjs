@@ -14,7 +14,7 @@ function makeEngine(a,b){
 }
 
 const rooms=new Map(),alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const server=http.createServer((req,res)=>{let u=req.url.split('?')[0];if(u==='/health'){res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:true,version:'1.5',rooms:rooms.size}))}if(u==='/'||u==='/index.html'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});return res.end(html)}res.writeHead(404);res.end('Not found')});
+const server=http.createServer((req,res)=>{let u=req.url.split('?')[0];if(u==='/health'){res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:true,version:'1.6',rooms:rooms.size}))}if(u==='/'||u==='/index.html'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});return res.end(html)}res.writeHead(404);res.end('Not found')});
 const wss=new WebSocketServer({server,path:'/ws',maxPayload:4096,perMessageDeflate:false});
 function send(w,m){if(w&&w.readyState===1&&w.bufferedAmount<256000)w.send(JSON.stringify(m))}
 function code(){let v;do{v=Array.from(crypto.randomBytes(6),n=>alphabet[n%alphabet.length]).join('')}while(rooms.has(v));return v}
@@ -29,4 +29,4 @@ wss.on('connection',(w,req)=>{if(wss.clients.size>80){w.close(1013,'busy');retur
  });w.on('close',()=>leave(w))});
 let last=Date.now(),acc=0;setInterval(()=>{let now=Date.now();acc=Math.min(acc+(now-last)/1000,.1);last=now;let steps=Math.min(6,Math.floor(acc*60));if(!steps)return;acc-=steps/60;for(let r of rooms.values()){if(!r.engine){if(now-r.created>300000){for(let p of r.players){fail(p,'Phòng hết hạn.');p.close()}rooms.delete(r.code)}continue}try{if(r.players.some(p=>!p)){if(r.missing.some(t=>t&&t<now))destroy(r);continue}for(let p of r.players)if(now-p.lastInput>500)r.engine.clear(p.slot);for(let i=0;i<steps;i++)r.engine.step();let s=r.engine.state();if(s.phase==='roundover'){if(!r.roundAt)r.roundAt=now+2200;if(now>=r.roundAt){r.roundAt=0;r.engine.next();s=r.engine.state()}}if(s.phase==='matchover'){if(!r.endAt)r.endAt=now+60000;if(now>=r.endAt){for(let p of r.players)p.close();rooms.delete(r.code);continue}}r.frame+=steps;if(r.frame>=3){r.frame%=3;for(let p of r.players)send(p,{type:'state',state:s})}}catch(e){console.error('room error',e.message);for(let p of r.players){if(p){fail(p,'Trận gặp lỗi, vui lòng tạo lại.');p.close()}}rooms.delete(r.code)}}},16);
 setInterval(()=>{for(let w of wss.clients){if(!w.alive||!w.room&&Date.now()-w.connectedAt>60000){w.terminate();continue}w.alive=false;w.ping()}},30000);
-server.listen(Number(process.env.PORT)||3000,'0.0.0.0',()=>console.log('Elemental Arena V1.5 online'));
+server.listen(Number(process.env.PORT)||3000,'0.0.0.0',()=>console.log('Elemental Arena V1.6 online'));
