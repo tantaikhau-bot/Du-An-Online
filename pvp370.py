@@ -13,7 +13,7 @@ def init(c):
  c.execute('CREATE TABLE IF NOT EXISTS pvp402_motion(uid TEXT PRIMARY KEY,x REAL NOT NULL,y REAL NOT NULL,at REAL NOT NULL,until REAL NOT NULL DEFAULT 0)')
  # R8: migrate existing worlds without resetting HP or kills.
  columns={r[1] for r in c.execute('PRAGMA table_info(pvp370)')}
- for name,definition in [('armor','INTEGER NOT NULL DEFAULT 0'),('heal_count','INTEGER NOT NULL DEFAULT 3'),('armor_count','INTEGER NOT NULL DEFAULT 3'),('potion_next','REAL NOT NULL DEFAULT 0')]:
+ for name,definition in [('armor','INTEGER NOT NULL DEFAULT 0'),('heal_count','INTEGER NOT NULL DEFAULT 3'),('armor_count','INTEGER NOT NULL DEFAULT 3'),('potion_next','REAL NOT NULL DEFAULT 0'),('gold_until404','REAL NOT NULL DEFAULT 0'),('disarm_until404','REAL NOT NULL DEFAULT 0'),('focus_side404',"TEXT NOT NULL DEFAULT 'left'"),('gold_target404',"TEXT NOT NULL DEFAULT ''")]:
   if name not in columns:c.execute('ALTER TABLE pvp370 ADD COLUMN '+name+' '+definition)
  # V37.1 visual state is separate from persistent HP and saves.
  c.execute("CREATE TABLE IF NOT EXISTS pvp371_pose(uid TEXT PRIMARY KEY,rev INTEGER NOT NULL,kind TEXT NOT NULL,at REAL NOT NULL)")
@@ -51,15 +51,15 @@ def heartbeat(c,uid,enabled,now,preset='m1',jump=0):
   pvp373.heartbeat(c,uid,False,preset,jump,0)
   return
  c.execute('INSERT OR IGNORE INTO pvp370(uid,spawn,seen) VALUES(?,?,?)',(uid,now+3,now))
- c.execute("UPDATE pvp370 SET hp=100,armor=0,heal_count=3,armor_count=3,potion_next=0,death=0,spawn=?,guard=0,dodge=0,stun=0,next=0,charge=0,rev=rev+1,serial=serial+1,event='respawn' WHERE uid=? AND hp=0 AND death<=?",(now+3,uid,now))
+ c.execute("UPDATE pvp370 SET hp=100,armor=0,heal_count=3,armor_count=3,potion_next=0,death=0,spawn=?,guard=0,dodge=0,stun=0,next=0,charge=0,gold_until404=0,disarm_until404=0,gold_target404='',rev=rev+1,serial=serial+1,event='respawn' WHERE uid=? AND hp=0 AND death<=?",(now+3,uid,now))
  c.execute('UPDATE pvp370 SET seen=? WHERE uid=?',(now,uid))
  serial=c.execute('SELECT serial FROM pvp370 WHERE uid=?',(uid,)).fetchone()[0]
  pvp373.heartbeat(c,uid,True,preset,jump,serial)
 
 def snapshot(c,uid,now):
- r=c.execute('SELECT hp,armor,heal_count,armor_count,potion_next,kills,death,spawn,stun,rev,event,serial FROM pvp370 WHERE uid=? AND seen>?',(uid,now-4)).fetchone()
+ r=c.execute('SELECT hp,armor,heal_count,armor_count,potion_next,kills,death,spawn,stun,rev,event,serial,charge,guard,gold_until404,disarm_until404 FROM pvp370 WHERE uid=? AND seen>?',(uid,now-4)).fetchone()
  if not r:return None
- return {**dict(r),'server_ms':int(now*1000),'arsenal401':True,'projectile403':True,'variant401':pvp373.selected401(c,uid),'motion_blocked402':bool(c.execute('SELECT 1 FROM pvp402_motion WHERE uid=? AND until>?',(uid,now)).fetchone())}
+ return {**dict(r),'server_ms':int(now*1000),'arsenal401':True,'projectile403':True,'armor404':True,'variant401':pvp373.selected401(c,uid),'motion_blocked402':bool(c.execute('SELECT 1 FROM pvp402_motion WHERE uid=? AND until>?',(uid,now)).fetchone())}
 
 def opponents(c,uid,players,now):
  ids=[p['id'] for p in players[:100] if not p.get('vehicle')]
@@ -68,7 +68,8 @@ def opponents(c,uid,players,now):
 
 # V37.2: time windows use server receipt time, never client timestamps.
 FOCUS_MIN=.30
-FOCUS_MAX=2.0
+FOCUS_MAX=4.0
+FOCUS_TWO404=.95
 GUARD_TIME=.60
 PARRY_TIME=.28
 DODGE_TIME=.42
@@ -93,12 +94,22 @@ def fighter(c,uid,now):
 
 def _action370(c,uid,d,now):
  kind=d.get('kind')
- if not isinstance(kind,str) or kind not in ('light','focus_start','focus','guard','dodge','heal','armor','equip','knife_fire','knife_hit'):return 400,{'error':'Đòn đánh không hợp lệ'}
+ if not isinstance(kind,str) or kind not in ('light','focus_start','focus','guard','dodge','heal','armor','equip','knife_fire','knife_hit','gold'):return 400,{'error':'Đòn đánh không hợp lệ'}
  target=d.get('target','')
  if not isinstance(target,str) or len(target)>100:return 400,{'error':'Mục tiêu không hợp lệ'}
  c.execute('BEGIN IMMEDIATE')
  a=fighter(c,uid,now)
  if not a or a['hp']<=0 or a['spawn']>now or a['stun']>now:return 409,{'error':'Chưa sẵn sàng giao chiến'}
+ if a['disarm_until404']>now and kind not in ('dodge','heal','armor'):return 409,{'error':'Đang mất vũ khí'}
+ if kind=='gold':
+  if a['gold_until404']<=now or a['gold_target404']!=target:return 409,{'error':'Chưa có bá thể vàng'}
+  b=fighter(c,target,now)
+  c.execute("UPDATE pvp370 SET gold_until404=0,gold_target404='',next=?,rev=rev+1,event='gold' WHERE uid=?",(now+.85,uid))
+  if not b or b['hp']<=0 or b['spawn']>now or distance(a,b)>3.8 or together.blocked(c,uid,target):return 200,{'result':'miss','self':snapshot(c,uid,now)}
+  damage=48;absorbed=min(b['armor'],damage);hp=max(0,b['hp']-damage+absorbed)
+  c.execute("UPDATE pvp370 SET hp=?,armor=armor-?,death=?,stun=MAX(stun,?),rev=rev+1,event=? WHERE uid=?",(hp,absorbed,now+5 if hp==0 else 0,now+.45,'down' if hp==0 else 'hurt',target))
+  if hp==0:c.execute('UPDATE pvp370 SET kills=kills+1 WHERE uid=?',(uid,))
+  return 200,{'result':'gold','damage':damage,'self':snapshot(c,uid,now)}
  if kind=='knife_fire':
   if pvp373.selected401(c,uid)!='throwknife' or a['next']>now or a['guard']>now or a['dodge']>now:return 409,{'error':'Chưa thể phóng phi đao'}
   pending=c.execute('SELECT expires FROM pvp403_knife WHERE uid=?',(uid,)).fetchone()
@@ -138,7 +149,8 @@ def _action370(c,uid,d,now):
  if kind=='focus_start':
   if charging372(a,now):return 409,{'error':'Đang tích lực'}
   pvp373.reset(c,uid)
-  c.execute("UPDATE pvp370 SET charge=?,next=?,guard=0,dodge=0,rev=rev+1,event='charging' WHERE uid=?",(now,now+FOCUS_MIN,uid))
+  side=d.get('side') if d.get('side') in ('left','right') else 'left'
+  c.execute("UPDATE pvp370 SET charge=?,next=?,guard=0,dodge=0,focus_side404=?,rev=rev+1,event='charging' WHERE uid=?",(now,now+FOCUS_MIN,side,uid))
   return 200,{'result':'charging','self':snapshot(c,uid,now)}
  if kind=='focus' and not (charging372(a,now) and now-a['charge']>=FOCUS_MIN-1e-6):return 409,{'error':'Chưa tích lực hoặc đòn đã hết hạn'}
  attack=pvp373.plan(c,uid,target,now,d.get('air') is True,d.get('side','')) if kind=='light' else None
@@ -154,12 +166,13 @@ def _action370(c,uid,d,now):
  perfect=guard and b['guard']-now>=GUARD_TIME-PARRY_TIME-1e-6
  charge=charging372(b,now)
  outcome,damage=resolve(kind,guard,b['dodge']>now,charge,perfect,charge and now-b['charge']>=FOCUS_MIN-1e-6)
+ if kind=='focus' and damage and now-a['charge']>=FOCUS_TWO404:damage=44
  if attack and damage:damage=attack['damage']
  if attack and damage:pvp373.commit_hit(c,uid,target,now,attack)
  elif attack:pvp373.reset(c,uid)
  if outcome=='parried':
-  c.execute("UPDATE pvp370 SET stun=?,next=?,rev=rev+1,event='parried' WHERE uid=?",(now+.75,now+.75,uid))
-  c.execute("UPDATE pvp370 SET guard=0,next=?,rev=rev+1,event='counter' WHERE uid=?",(now+.10,target))
+  c.execute("UPDATE pvp370 SET stun=?,next=?,disarm_until404=?,rev=rev+1,event='parried' WHERE uid=?",(now+.95,now+.95,now+1.8,uid))
+  c.execute("UPDATE pvp370 SET guard=0,next=?,gold_until404=?,gold_target404=?,rev=rev+1,event='counter' WHERE uid=?",(now+.10,now+1.8,uid,target))
  elif outcome=='clash':
   c.execute("UPDATE pvp370 SET charge=0,guard=0,dodge=0,stun=?,next=?,rev=rev+1,event='clash' WHERE uid IN (?,?)",(now+.40,now+.40,uid,target))
  elif damage:
@@ -189,7 +202,7 @@ def action(c,uid,d,now):
   mark_pose371(c,target,'counter',now)
  elif outcome=='clash':
   mark_pose371(c,target,'stagger',now)
- elif outcome in ('hit','guard_break'):
+ elif outcome in ('hit','guard_break','gold'):
   victim=snapshot(c,target,now)
   if victim:mark_pose371(c,target,'down' if victim['hp']==0 else 'stagger' if outcome=='guard_break' else victim['event'],now)
  return code,result
@@ -205,7 +218,8 @@ def peer_poses371(c,players,now):
  CASE WHEN a.rev=f.rev THEN a.combo ELSE 0 END AS combo,
  CASE WHEN a.rev=f.rev THEN a.air ELSE 0 END AS air,
  COALESCE(k.variant,'') AS variant,
- CASE WHEN a.rev=f.rev THEN a.side ELSE '' END AS side
+ CASE WHEN a.rev=f.rev THEN a.side ELSE f.focus_side404 END AS side,
+ f.gold_until404,f.disarm_until404
  FROM pvp370 f LEFT JOIN pvp371_pose m ON m.uid=f.uid LEFT JOIN pvp373_pose a ON a.uid=f.uid LEFT JOIN pvp373_combo k ON k.uid=f.uid
  WHERE f.seen>? AND f.uid IN ("""+','.join('?' for _ in ids)+')'
  return [dict(r) for r in c.execute(sql,(now-2.5,now-2.5,now-4,*ids))]
