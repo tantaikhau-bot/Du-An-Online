@@ -87,6 +87,12 @@
   st.toeL=.14*d*(.4+.6*left);st.toeR=.14*d*(.4+.6*right);st.shift=.016*w*(right-left);st.yaw=-.09*d;st.drop=.012*w;
   return st;
  }
+ // R12: body mass response driven by measured speed and angular velocity.
+ function humanMass392(st,dt,speed,turn,accel,grounded){
+  const h=clamp(Number.isFinite(dt)?dt:0,0,.1),v=clamp(Number.isFinite(speed)?speed:0,0,5.5),w=clamp(Number.isFinite(turn)?turn:0,-5,5),a=clamp(Number.isFinite(accel)?accel:0,-7,7);
+  const roll=grounded?clamp(-v*w*.012,-.18,.18):0,pitch=grounded?clamp(a*.012,-.08,.08):0,k=1-Math.exp(-h/.095);
+  st.roll=mix(st.roll||0,roll,k);st.pitch=mix(st.pitch||0,pitch,k);st.load=mix(st.load||0,grounded?clamp(Math.abs(a)/7):0,k);return st;
+ }
  function step(st,dt,gait=0,j={},mode='idle',id='m1'){
   dt=Number.isFinite(dt)?clamp(dt,0,.35):0;gait=Number.isFinite(gait)?clamp(gait):0;st.time+=dt;let cfg=profile(id),phase=phaseOf(j);
   // V25.0: locomotion follows actual movement when available. Preview and remote fallback retain gait input.
@@ -113,7 +119,7 @@
    spineX:mix(.045,.21,run)*move*cfg.lean+breath*.035*rest+accelLean-.045*st.brake250,spineYaw:-swing*.125*move-.045*idleLean+.045*st.turnBody250,spineRoll:(-counter*.045*move-.040*idleLean)*cfg.sway+turnLean,
    headX:-.045*run+breath*.020*rest+.035*Math.sin(t*.47)*rest,headY:(.13*Math.sin(t*.61)+.04*Math.sin(t*1.37))*rest-swing*.024*move+.085*st.turnBody250,headZ:-idleLean*.041+counter*.015*move-.018*st.turnBody250,shoulderY:swing*.060*move+.025*idleLean+.025*st.turnBody250,
    armL:l.arm+.065*idleLean+.032*breath*rest-relax*rest,armR:r.arm-.055*idleLean-.028*breath*rest+relax*rest,elbowL:l.elbow+.09*rest*(1+shift),elbowR:r.elbow+.075*rest*(1-shift),hipL:l.hip-(.078+.010*shift)*rest,hipR:r.hip-(.078-.010*shift)*rest,kneeL:l.knee+(.156+.020*shift)*rest,kneeR:r.knee+(.156-.020*shift)*rest,ankleL:l.ankle-(.078+.010*shift)*rest,ankleR:r.ankle-(.078-.010*shift)*rest,spread:(.09+.10*run)*cfg.spread};
-  const momentum=locomotion341(st.momentum341??={},dt,measured,j.turn,grounded);if(grounded){v.spineX+=momentum.pitch*.55;v.hipX+=momentum.pitch*.25;v.spineRoll+=momentum.roll*.60;v.headZ-=momentum.roll*.35;v.hipRoll+=momentum.roll*.22;}
+  const mass=humanMass392(st.mass392??={},dt,measured,st.turn,st.accel,grounded&&!j.combat291&&!j.grapple390&&!j.crouch389);if(grounded){v.hipRoll+=mass.roll*.30;v.spineRoll+=mass.roll*.68;v.headZ-=mass.roll*.40;v.spineX+=mass.pitch*.60;v.hipX+=mass.pitch*.22;v.hipY-=mass.load*.012;}const momentum=locomotion341(st.momentum341??={},dt,measured,j.turn,grounded);if(grounded){v.spineX+=momentum.pitch*.55;v.hipX+=momentum.pitch*.25;v.spineRoll+=momentum.roll*.60;v.headZ-=momentum.roll*.35;v.hipRoll+=momentum.roll*.22;}
   const follow3512=turnFollow3512(st.follow3512??={},dt,j.turn,move,grounded);if(grounded){v.headY+=follow3512.headYaw;v.spineYaw+=follow3512.chestYaw;v.shoulderY+=follow3512.shoulderYaw;v.spineRoll+=follow3512.roll;}
   const stop=stopSettle3531(st.stop3531??={},dt,known?raw:measured,grounded&&!j.combat291,st.cycle);
   if(grounded&&stop.amount>.001){const w=stop.amount,dir=stop.lead||1;
@@ -122,10 +128,10 @@
   }
   if(phase){
    let amount=phase==='jump_start'?smooth(1-(j.prep||0)/.20):phase==='jump_land'?landingEnvelope252(j.land):0;
-   let air=phase==='jump_air',launch=phase==='jump_takeoff',crouch=amount,ascend=clamp((j.velocity||0)/4),descend=clamp(-(j.velocity||0)/4),flight=air||launch,airFlex=flight?mix(.08,.39,smooth(1-Math.abs(j.velocity||0)/3.9)):0;
-   let q={hipY:-.125*crouch,hipSide:0,hipX:.095*crouch,hipYaw:0,hipRoll:0,spineX:.24*crouch+.035,spineYaw:0,spineRoll:0,headX:-.06*crouch,headY:0,headZ:0,shoulderY:0,
+   let air=phase==='jump_air',launch=phase==='jump_takeoff',crouch=amount,ascend=clamp((j.velocity||0)/4),descend=clamp(-(j.velocity||0)/4),flight=air||launch,airFlex=flight?mix(.08,.39,smooth(1-Math.abs(j.velocity||0)/3.9)):0,impact=phase==='jump_land'?clamp(Number(j.landingImpact392)||0):0;
+   let q={hipY:-(.125+.11*impact)*crouch,hipSide:0,hipX:.095*crouch,hipYaw:0,hipRoll:0,spineX:(.24+.18*impact)*crouch+.035,spineYaw:0,spineRoll:0,headX:-.06*crouch,headY:0,headZ:0,shoulderY:0,
     armL:crouch*.48-(flight?(.27+.65*ascend-.36*descend):0),armR:crouch*.43-(flight?(.20+.57*ascend-.33*descend):0),elbowL:.20+.28*crouch+(flight?.26+.36*ascend+.18*descend:0),elbowR:.20+.25*crouch+(flight?.22+.32*ascend+.20*descend:0),
-    hipL:-.46*crouch-airFlex,hipR:-.43*crouch-airFlex*.65,kneeL:.90*crouch+airFlex*1.35,kneeR:.83*crouch+airFlex*.92,ankleL:-.20*crouch-.10*airFlex,ankleR:-.20*crouch-.10*airFlex,spread:flight?.32+.18*ascend+.12*descend:.16+.16*crouch};
+    hipL:-.46*crouch-airFlex,hipR:-.43*crouch-airFlex*.65,kneeL:(.90+.24*impact)*crouch+airFlex*1.35,kneeR:(.83+.28*impact)*crouch+airFlex*.92,ankleL:-.20*crouch-.10*airFlex,ankleR:-.20*crouch-.10*airFlex,spread:flight?.32+.18*ascend+.12*descend:.16+.16*crouch};
    for(const k in v)v[k]=mix(v[k],q[k],st.jump);
   }
   // Never let interpolation introduce hyperextension, extreme foot pitch, or thigh inversion.
@@ -181,10 +187,10 @@
  const swing=combat&&['strike','spin','ultimate','dodge'].includes(combat.kind)?Math.sin(Math.PI*p)*(combat.kind==='ultimate'||combat.kind==='spin'?1:combat.weapon==='great'?.82:.55):0;
  const cut=swing*Math.tanh((p-impact)*8),scale=input.reduce?.16:1;
  const accel=seconds>.001&&f(dt)<.18&&Number.isFinite(st.speed)?c((speed-st.speed)/seconds,-9,9):0;st.speed=speed;
- const targets=[c((gait*.30+accel*.018-vertical*.027+cut*.18)*scale,-.25,.62),c((-turn*.085+dir*cut*.23)*scale,-.45,.45),c((wind*.035+gait*.10+Math.abs(vertical)*.017+swing*.13)*scale,0,.38),c((gait*.39+accel*.024-vertical*.041+cut*.28)*scale,-.25,.72),c((-turn*.10+dir*cut*.28)*scale,-.48,.48)];
+ const land=c(f(input.landing),0,1),massRoll=c(f(input.massRoll),-.18,.18);const targets=[c((gait*.30+accel*.018-vertical*.027+cut*.18+land*.12)*scale,-.25,.62),c((-turn*.085+dir*cut*.23+massRoll*.32)*scale,-.45,.45),c((wind*.035+gait*.10+Math.abs(vertical)*.017+swing*.13)*scale,0,.38),c((gait*.39+accel*.024-vertical*.041+cut*.28+land*.18)*scale,-.25,.72),c((-turn*.10+dir*cut*.28+massRoll*.45)*scale,-.48,.48)];
  const keys=['hairPitch','hairRoll','flutter','clothPitch','clothRoll'],bounds=[.65,.48,.4,.75,.52],rates=[115,105,85,63,59],damping=[18,17,15,11,11];
  for(let i=0;i<keys.length;i++){const k=keys[i],vk=k+'Velocity';let x=c(f(st[k]),-bounds[i],bounds[i]),v=c(f(st[vk]),-5,5),remaining=seconds;if(f(dt)>.18)v=0;while(remaining>1e-7){const h=Math.min(remaining,1/120);v+=(rates[i]*(targets[i]-x)-damping[i]*v)*h;x+=v*h;remaining-=h;}const bounded=c(x,i===2?0:-bounds[i],bounds[i]);st[k]=bounded;st[vk]=bounded===x?c(v,-5,5):0;}
  st.pitch=st.clothPitch;st.roll=st.clothRoll;st.wind=wind;return st;
 }
- const api={pivot3532,stopSettle3531,turnFollow3512,locomotion341,secondary337,secondary316,newState,step,phaseOf,landingEnvelope252,npcLOD,profile,profiles,animalState,actionBlend132,expression132,socialLook255,secondary132};if(typeof module!=='undefined')module.exports=api;else root.WWMotion=api;
+ const api={humanMass392,pivot3532,stopSettle3531,turnFollow3512,locomotion341,secondary337,secondary316,newState,step,phaseOf,landingEnvelope252,npcLOD,profile,profiles,animalState,actionBlend132,expression132,socialLook255,secondary132};if(typeof module!=='undefined')module.exports=api;else root.WWMotion=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

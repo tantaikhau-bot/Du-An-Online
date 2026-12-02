@@ -78,20 +78,20 @@
  // Bounded independent stance correction along the character's sagittal plane.
  // Keep lateral motion and knee plane authored; reject targets that become unreachable.
  function stance119(T,a,side,u,k,f,raw,ground,phase,gait){
-  if(!a.modelForward||typeof a.vrm.humanoid.update!=='function'||gait<.15||phase>.52)return null;
+  const running=gait>=.76||(a.motion?.run||0)>.18,release=running?.22:.52;if(!a.modelForward||typeof a.vrm.humanoid.update!=='function'||gait<.15||phase>release)return null;
   const hum=a.vrm.humanoid,root=a.root,forward=a.modelForward.clone().applyQuaternion(root.getWorldQuaternion(new T.Quaternion()));forward.y=0;
   if(forward.lengthSq()<.01)return null;forward.normalize();
   const pos=raw.getWorldPosition(new T.Vector3()),prior=a.contacts[side]?.anchor;
   let anchor=prior||pos.clone();const horizontal=anchor.clone().sub(pos);horizontal.y=0;
-  if(horizontal.length()>.20){anchor=pos.clone();return {anchor,corrected:0,error:0}}
+  if(horizontal.length()>(running?.12:.20)){anchor=pos.clone();return {anchor,corrected:0,error:0}}
   const error=horizontal.dot(forward),y0=pos.y;
   if(Math.abs(error)<.004)return {anchor,corrected:0,error:Math.abs(error)};
   const old=[u.rotation.x,f.rotation.x],eps=.008;
   function set(x){u.rotation.x=old[0]+x;f.rotation.x=old[1]-x;hum.update();root.updateWorldMatrix(true,true);return raw.getWorldPosition(new T.Vector3())}
   const probe=set(eps),slope=probe.clone().sub(pos).dot(forward)/eps;
-  let correction=Number.isFinite(slope)&&Math.abs(slope)>.05?clamp(error/slope,-.055,.055)*.65:0;
+  let correction=Number.isFinite(slope)&&Math.abs(slope)>.05?clamp(error/slope,running?-.024:-.055,running?.024:.055)*(running?.45:.65):0;
   // Fade out before toe-off; leave pitch in a safe range and avoid vertical penetration.
-  correction*=clamp((.52-phase)/.13,0,1);
+  correction*=clamp((release-phase)/(running?.08:.13),0,1);
   const candidate=set(correction),next=Math.abs(anchor.clone().sub(candidate).dot(forward));
   const floor=ground(candidate.x,candidate.z),oldFloor=ground(pos.x,pos.z);
   if(!Number.isFinite(next)||next>=Math.abs(error)||!Number.isFinite(floor)||!Number.isFinite(oldFloor)||Math.abs((candidate.y-floor)-(y0-oldFloor))>.018||Math.abs(u.rotation.x)>.63||Math.abs(f.rotation.x)>.31){
@@ -131,9 +131,9 @@
     f.rotation.x=sign*clamp(f.rotation.x*sign-change*.5,-.30,.22);
    }
    if(correction){hum.update?.();root.updateWorldMatrix(true,true)}
-   const stance=support.running?null:stance119(T,a,side,u,k,f,raw,ground,phase,gait);a.contacts[side]={y:y+sole,...(stance?{anchor:stance.anchor}:{})};if(stance){stanceFeet++;stanceError=Math.max(stanceError,stance.error)}planted++;maxError=Math.max(maxError,Math.abs(y+sole-C.y));maxCorrection=Math.max(maxCorrection,Math.abs(correction));
+   const stance=support.running&&(phase>.22||Math.abs(a.motion?.turn||0)>1.2)?null:stance119(T,a,side,u,k,f,raw,ground,phase,gait);a.contacts[side]={y:y+sole,...(stance?{anchor:stance.anchor}:{})};if(stance){stanceFeet++;stanceError=Math.max(stanceError,stance.error)}planted++;maxError=Math.max(maxError,Math.abs(y+sole-C.y));maxCorrection=Math.max(maxCorrection,Math.abs(correction));
   }
-  return {planted,maxError:Math.round(maxError*1000)/1000,maxCorrection,weight:w,mode:support.running?'running-vertical-support':stanceFeet?'bounded-sagittal-stance':'vertical-only',stanceFeet,stanceError};
+  return {planted,maxError:Math.round(maxError*1000)/1000,maxCorrection,weight:w,mode:support.running?(stanceFeet?'running-bounded-support':'running-vertical-support'):stanceFeet?'bounded-sagittal-stance':'vertical-only',stanceFeet,stanceError};
  }
  // V35.2.5: staggered support and measured anti-crossing, using each rig's own hip axis.
  function supportPhase3525(pose,ready=0,out={}){
