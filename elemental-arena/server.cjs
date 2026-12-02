@@ -14,7 +14,7 @@ function makeEngine(a,b){
 }
 
 const rooms=new Map(),alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const server=http.createServer((req,res)=>{let u=req.url.split('?')[0];if(u==='/health'){res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:true,version:'3.1',rooms:rooms.size}))}if(u==='/'||u==='/index.html'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});return res.end(html)}res.writeHead(404);res.end('Not found')});
+const server=http.createServer((req,res)=>{let u=req.url.split('?')[0];if(u==='/health'){res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:true,version:'3.2',rooms:rooms.size}))}if(u==='/'||u==='/index.html'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache'});return res.end(html)}res.writeHead(404);res.end('Not found')});
 const wss=new WebSocketServer({server,path:'/ws',maxPayload:4096,perMessageDeflate:false});
 function send(w,m){if(w&&w.readyState===1&&w.bufferedAmount<256000)w.send(JSON.stringify(m))}
 function code(){let v;do{v=Array.from(crypto.randomBytes(6),n=>alphabet[n%alphabet.length]).join('')}while(rooms.has(v));return v}
