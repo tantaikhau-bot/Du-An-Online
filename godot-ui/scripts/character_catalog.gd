@@ -2,14 +2,17 @@ class_name CharacterCatalog
 
 static func all() -> Array[Dictionary]:
 	return [
-		{"id":"ignis", "name":"IGNIS", "element":"HỆ LỬA", "color":Color("#ff6b3d"), "accent":Color("#ffd166"), "role":"Đấu sĩ cận chiến", "description":"Áp sát, khiên lửa và chuỗi bùng nổ.", "portrait":"res://assets/ignis/idle_01.png"},
-		{"id":"voltar", "name":"VOLTAR", "element":"HỆ SẤM", "color":Color("#ffd64a"), "accent":Color("#fff4a3"), "role":"Sát thủ tốc độ", "description":"Di chuyển chớp nhoáng, khóa mục tiêu tức thì."},
-		{"id":"cryon", "name":"CRYON", "element":"HỆ BĂNG", "color":Color("#63d8ff"), "accent":Color("#c4f5ff"), "role":"Khống chế", "description":"Làm chậm nhịp trận và đóng băng đối thủ."},
-		{"id":"sylvar", "name":"SYLVAR", "element":"HỆ MỘC", "color":Color("#79df77"), "accent":Color("#d3ff9b"), "role":"Kiểm soát sân", "description":"Dây leo và vùng nguy hiểm khống chế nhịp đánh."},
-		{"id":"noctis", "name":"NOCTIS", "element":"HỆ BÓNG TỐI", "color":Color("#ba83ff"), "accent":Color("#e1c4ff"), "role":"Ảo ảnh", "description":"Đánh lừa vị trí và tung đòn kết liễu bất ngờ."},
-		{"id":"terra", "name":"TERRA", "element":"HỆ ĐẤT", "color":Color("#d69b62"), "accent":Color("#ffd28a"), "role":"Phòng thủ", "description":"Chịu đòn bền bỉ, tạo địa hình để phản công."},
-		{"id":"zephyr", "name":"ZEPHYR", "element":"HỆ GIÓ", "color":Color("#9cf4e5"), "accent":Color("#e9fffc"), "role":"Cơ động", "description":"Bay lượn qua tầng không và thay đổi góc đánh."},
-		{"id":"aurelia", "name":"AURELIA", "element":"HỆ QUANG", "color":Color("#fff1a6"), "accent":Color("#ffffff"), "role":"Hỗ trợ", "description":"Tạo khiên sáng và khuếch đại sức mạnh đồng minh."},
-		{"id":"umbra", "name":"UMBRA", "element":"HỆ HƯ VÔ", "color":Color("#ec82cf"), "accent":Color("#ffd1f0"), "role":"Pháp sư", "description":"Mở cổng không gian và gây áp lực tầm xa."},
-		{"id":"tide", "name":"TIDE", "element":"HỆ NƯỚC", "color":Color("#4f9dff"), "accent":Color("#b7e4ff"), "role":"Linh hoạt", "description":"Chuyển dòng chảy để kéo đối thủ ra khỏi thế thủ."}
+		fighter("ignis", "IGNIS", "FIRE", "Rushdown", "Close pressure, flame shield and explosive chains.", "#ff6b3d", "#ffd166", 1.00, 1.00, 1.00, "res://assets/ignis/idle_01.png"),
+		fighter("aquaris", "AQUARIS", "WATER", "Flow", "Long reach, fluid retreats and wave control.", "#4f9dff", "#b7e4ff", 0.93, 1.12, 1.04),
+		fighter("zephyr", "ZEPHYR", "WIND", "Aerial", "Fast movement and superior air control.", "#9cf4e5", "#e9fffc", 1.16, 0.90, 1.10),
+		fighter("terron", "TERRON", "EARTH", "Bruiser", "Heavy hits, armor and strong knockback.", "#c88a54", "#ffe0a6", 0.82, 1.35, 0.90),
+		fighter("voltar", "VOLTAR", "LIGHTNING", "Speed", "Quick confirms and electric bursts.", "#ffd64a", "#fff4a3", 1.20, 0.88, 1.02),
+		fighter("sylvar", "SYLVAR", "PLANT", "Control", "Vines create space and control lanes.", "#79df77", "#d3ff9b", 0.94, 1.08, 1.02),
+		fighter("lumion", "LUMION", "LIGHT", "Balanced", "Safe pressure, healing light and counters.", "#fff1a6", "#ffffff", 1.02, 0.98, 1.00),
+		fighter("noctis", "NOCTIS", "DARK", "Trickster", "Feints, teleports and evasive pressure.", "#b987ff", "#ead5ff", 1.10, 0.94, 1.06),
+		fighter("cryon", "CRYON", "ICE", "Zoner", "Slows movement and controls the ground.", "#63d8ff", "#c4f5ff", 0.90, 1.05, 0.96),
+		fighter("venom", "VENOM", "POISON", "Attrition", "Damage over time and lingering traps.", "#c474e8", "#f0c3ff", 0.98, 1.00, 0.98)
 	]
+
+static func fighter(id: String, name: String, element: String, role: String, description: String, color: String, accent: String, speed: float, power: float, jump: float, portrait := "") -> Dictionary:
+	return {"id": id, "name": name, "element": element, "role": role, "description": description, "color": Color(color), "accent": Color(accent), "speed": speed, "power": power, "jump": jump, "portrait": portrait}

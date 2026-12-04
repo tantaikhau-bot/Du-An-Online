@@ -117,8 +117,29 @@ func build_interface() -> void:
 	selected_description = text_label("", 17, Color("#b9c8df"))
 	selected_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	preview_content.add_child(selected_description)
+	var mode_row := HBoxContainer.new()
+	mode_row.add_child(text_label("MODE", 14, Color("#8bd3ff")))
+	var mode_picker := OptionButton.new()
+	mode_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mode_picker.add_item("VS AI")
+	mode_picker.add_item("LOCAL 2 PLAYER")
+	mode_picker.add_item("TRAINING")
+	mode_picker.selected = ["ai", "local", "training"].find(GameState.game_mode)
+	mode_picker.item_selected.connect(func(index: int) -> void: GameState.game_mode = ["ai", "local", "training"][index])
+	mode_row.add_child(mode_picker)
+	preview_content.add_child(mode_row)
+	var map_row := HBoxContainer.new()
+	map_row.add_child(text_label("ARENA", 14, Color("#8bd3ff")))
+	var map_picker := OptionButton.new()
+	map_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for map_data in GameState.maps():
+		map_picker.add_item(map_data.name)
+	map_picker.selected = GameState.selected_map
+	map_picker.item_selected.connect(func(index: int) -> void: GameState.select_map(index))
+	map_row.add_child(map_picker)
+	preview_content.add_child(map_row)
 	var play_button := Button.new()
-	play_button.text = "BẮT ĐẦU TRẬN ĐẤU"
+	play_button.text = "START MATCH"
 	play_button.custom_minimum_size = Vector2(0, 52)
 	play_button.add_theme_font_size_override("font_size", 18)
 	play_button.add_theme_stylebox_override("normal", panel_style(Color("#e87b36"), 14))
