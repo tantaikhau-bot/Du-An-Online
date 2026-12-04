@@ -31,7 +31,13 @@
       run:clip(numbered('Fire_Run_Animation/Run_Loop','run_loop_',8),14,true),
       jump:clip({folder:'04_Jump= space',files:numbered('04_Jump= space','jump_',12).files.slice(1)},14),
       land:clip(numbered('05_Land','land_',8),16),
-      dash:clip(numbered('06_Dash','dash_',10),18),
+      // Lua v2 dash: preserve the authored 13-frame timing from prepare through recovery.
+      dash:clip({folder:'06_Dash',files:[
+        '01_prepare/fire_dodge_01_ready.png','01_prepare/fire_dodge_02_bend_knees.png','01_prepare/fire_dodge_03_crouch_launch.png',
+        '02_high_speed/fire_dodge_04_push_off.png','02_high_speed/fire_dodge_05_dash_ignite.png','02_high_speed/fire_dodge_06_dash_flame_trail.png','02_high_speed/fire_dodge_07_dash_flame_arc.png',
+        '03_brake/fire_dodge_08_low_slide.png','03_brake/fire_dodge_09_ground_brake.png','03_brake/fire_dodge_10_crouch_stop.png',
+        '04_recover/fire_dodge_11_rise.png','04_recover/fire_dodge_12_straighten.png','04_recover/fire_dodge_13_return_idle.png'
+      ],frameMs:[65,55,45,40,35,35,35,45,55,65,65,65,80]},18),
       'jab-1':clip(numbered('J_01_Dam_thang','J01_',11),18),
       'jab-2':clip(numbered('J_02_Danh_ngang','J02_',13),18),
       'jab-3':clip(numbered('J_03_Da_xoay_lua','J03_',16),18),

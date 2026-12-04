@@ -1,0 +1,137 @@
+{
+  "name": "fire_dodge",
+  "canvas": {
+    "width": 360,
+    "height": 224
+  },
+  "pivot": {
+    "x": 220,
+    "y": 198
+  },
+  "facing": "right",
+  "loop": false,
+  "scale_from_sheet": 0.65,
+  "reference_size": {
+    "width": 140,
+    "height": 175
+  },
+  "frames": [
+    {
+      "frame": 1,
+      "file": "01_prepare/fire_dodge_01_ready.png",
+      "duration_ms": 65,
+      "pivot": {
+        "x": 220,
+        "y": 198
+      }
+    },
+    {
+      "frame": 2,
+      "file": "01_prepare/fire_dodge_02_bend_knees.png",
+      "duration_ms": 55,
+      "pivot": {
+        "x": 220,
+        "y": 198
+      }
+    },
+    {
+      "frame": 3,
+      "file": "01_prepare/fire_dodge_03_crouch_launch.png",
+      "duration_ms": 45,
+      "pivot": {
+        "x": 220,
+        "y": 198
+      }
+    },
+    {
+      "frame": 4,
+      "file": "02_high_speed/fire_dodge_04_push_off.png",
+      "duration_ms": 40,
+      "pivot": {
+        "x": 220,
+        "y": 198
+      }
+    },
+    {
+      "frame": 5,
+      "file": "02_high_speed/fire_dodge_05_dash_ignite.png",
+      "duration_ms": 35,
+      "pivot": {
+        "x": 220,
+        "y": 198
+      }
+    },
+    {
+      "frame": 6,
+      "file": "02_high_speed/fire_dodge_06_dash_flame_trail.png",
+      "duration_ms": 35,
+      "pivot": {
+        "x": 220,
+        "y": 198
+      }
+    },
+    {
+      "frame": 7,
+      "file": "02_high_speed/fire_dodge_07_dash_flame_arc.png",
+      "duration_ms": 35,
+      "pivot": {
+        "x": 220,
+        "y": 198
+      }
+    },
+    {
+      "frame": 8,
+      "file": "03_brake/fire_dodge_08_low_slide.png",
+      "duration_ms": 45,
+      "pivot": {
+        "x": 220,
+        "y": 198
+      }
+    },
+    {
+      "frame": 9,
+      "file": "03_brake/fire_dodge_09_ground_brake.png",
+      "duration_ms": 55,
+      "pivot": {
+        "x": 220,
+        "y": 198
+      }
+    },
+    {
+      "frame": 10,
+      "file": "03_brake/fire_dodge_10_crouch_stop.png",
+      "duration_ms": 65,
+      "pivot": {
+        "x": 220,
+        "y": 198
+      }
+    },
+    {
+      "frame": 11,
+      "file": "04_recover/fire_dodge_11_rise.png",
+      "duration_ms": 65,
+      "pivot": {
+        "x": 220,
+        "y": 198
+      }
+    },
+    {
+      "frame": 12,
+      "file": "04_recover/fire_dodge_12_straighten.png",
+      "duration_ms": 65,
+      "pivot": {
+        "x": 220,
+        "y": 198
+      }
+    },
+    {
+      "frame": 13,
+      "file": "04_recover/fire_dodge_13_return_idle.png",
+      "duration_ms": 80,
+      "pivot": {
+        "x": 220,
+        "y": 198
+      }
+    }
+  ]
+}
