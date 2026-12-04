@@ -11,6 +11,7 @@
     files:Array.from({length:last-first+1},(_,i)=>`${prefix}${String(i+first).padStart(pad,'0')}${suffix}`)
   });
   const isFrames=[...Array.from({length:18},(_,i)=>`is_${String(i+1).padStart(2,'0')}_nhan_vat.png`),...Array.from({length:9},(_,i)=>`is_${i+28}_nhan_vat.png`)];
+  const defenseFolder='Fire_O_Defense',defenseFiles=numbered(defenseFolder,'fire_o_summon_',16).files;
   const clip=(data,fps,loop=false)=>({...data,fps,loop});
 
   roster.ignis={
@@ -19,7 +20,7 @@
     element:'fire',
     assetRoot:'assets/ignis/lua',
     states:{
-      idle:{clip:'idle',loop:true}, ready:{clip:'idle',loop:true}, walk:{clip:'walk',loop:true}, run:{clip:'run',loop:true},
+      idle:{clip:'idle',loop:true}, portrait:{clip:'idle',loop:true}, ready:{clip:'idle',loop:true}, walk:{clip:'walk',loop:true}, run:{clip:'run',loop:true},
       jump:{clip:'jump'}, fall:{clip:'jump'}, landing:{clip:'land'}, dash:{clip:'dash'}, hit:{clip:'hit'},
       jab:{clip:'jab-1',action:'fire-jab'}, kick:{clip:'jab-3',action:'fire-kick'},
       skill:{clip:'u',action:'fireball'}, ultimate:{clip:'i',action:'inferno'}
@@ -40,7 +41,10 @@
       'j-w':clip({folder:'Fire_JW_Grab_Burn',files:[
         'fire_jw_01_prepare.png','fire_jw_02_prepare.png','fire_jw_03_dash.png','fire_jw_04_dash.png','fire_jw_05_dash.png','fire_jw_06_dash.png','fire_jw_07_grab.png','fire_jw_08_grab.png','fire_jw_09_grab.png','fire_jw_10_grab.png','fire_jw_11_bind.png','fire_jw_12_bind.png','fire_jw_13_bind.png','fire_jw_14_bind.png','fire_jw_15_bind.png','fire_jw_16_burn.png','fire_jw_17_burn.png','fire_jw_18_burn.png','fire_jw_19_burn.png','fire_jw_20_release.png','fire_jw_21_release.png','fire_jw_22_release.png','fire_jw_23_release.png','fire_jw_24_recover.png','fire_jw_25_recover.png','fire_jw_26_recover.png','fire_jw_27_recover.png','fire_jw_28_recover.png','fire_jw_29_recover.png','fire_jw_30_recover.png'
       ]},16),
-      defense:clip(numbered('Fire_O_Defense','fire_o_summon_',16),12,true),
+      defense:clip({folder:defenseFolder,files:defenseFiles},12,true),
+      'defense-on':clip({folder:defenseFolder,files:defenseFiles.slice(0,7)},20),
+      'defense-hold':clip({folder:defenseFolder,files:[defenseFiles[6]]},1,true),
+      'defense-off':clip({folder:defenseFolder,files:defenseFiles.slice(7)},20),
       u:clip(numbered('Fire_U_Magic_Missile_Pack/01_Character','fire_u_',30,{pad:3}),18),
       'u-hold':clip(numbered('Fire_Hold_U_Animation/01_character','hold_u_',24),16),
       'u-s':clip(numbered('Fire_US_Lava_Eruption/05_Character_Timeline','fire_us_character_',32),16),
@@ -69,6 +73,8 @@
     // All names below correspond exactly to the folder names in Lua.
     // `visualClip` is assigned by the input adapter in index.html.
     resolveClip(fighter,pose){
+      if(fighter?.id===0&&fighter.ignisShieldClosing)return 'defense-off';
+      if(fighter?.id===0&&fighter.guard)return fighter.ignisShieldRaised?'defense-hold':'defense-on';
       if(fighter?.visualClip&&fighter.lock>0)return fighter.visualClip;
       if(pose==='guard'||pose==='crouch')return 'defense';
       if(pose==='j')return `jab-${Math.max(1,Math.min(3,fighter?.meleeVariant||fighter?.seq||1))}`;
