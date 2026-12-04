@@ -53,6 +53,19 @@
       'i-s':clip({folder:'Fire_IS_Hoa_Cau_Thien_Giang/01_nhan_vat',files:isFrames},16),
       'i-w':clip(numbered('Fire_IW_Phan_Than','fire_iw_',24),16)
     },
+    // One place for the Lua folder → player input mapping.
+    // `air` means the W modifier (or using the move while airborne).
+    inputs:{
+      'j:down':{id:'guard-break',clip:'j-s',label:'Phá Thủ',cost:0,duration:.72},
+      'j:air':{id:'grab-burn',clip:'j-w',label:'Bắt Giữ Thiêu Đốt',cost:0,duration:.82},
+      'u:none':{id:'magic-missile',clip:'u',label:'Hỏa Tiễn',cost:16,duration:.54},
+      'u:down':{id:'lava-eruption',clip:'u-s',label:'Dung Nham Bùng Nổ',cost:24,duration:.72},
+      'u:air':{id:'teleport-combo',clip:'u-w',label:'Hỏa Ảnh Truy Kích',cost:22,duration:.62},
+      'u:guard':{id:'fire-defense',clip:'defense',label:'Hỏa Giáp',cost:28,duration:.55},
+      'i:none':{id:'fire-ultimate',clip:'i',label:'Bão Hỏa Diệm',cost:40,duration:.82},
+      'i:down':{id:'celestial-fireball',clip:'i-s',label:'Hỏa Cầu Thiên Giáng',cost:24,duration:.78},
+      'i:air':{id:'fire-clone',clip:'i-w',label:'Phân Thân Hỏa Ảnh',cost:22,duration:.70}
+    },
     // All names below correspond exactly to the folder names in Lua.
     // `visualClip` is assigned by the input adapter in index.html.
     resolveClip(fighter,pose){
