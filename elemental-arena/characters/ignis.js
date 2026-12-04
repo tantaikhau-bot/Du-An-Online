@@ -32,7 +32,7 @@
       jump:clip({folder:'04_Jump= space',files:numbered('04_Jump= space','jump_',12).files.slice(1)},14),
       land:clip(numbered('05_Land','land_',8),16),
       // Lua v2 dash: preserve the authored 13-frame timing from prepare through recovery.
-      dash:clip({folder:'06_Dash',canvas:{width:360,height:224,pivotX:220,pivotY:198,figureScale:.65},files:[
+      dash:clip({folder:'06_Dash',canvas:{width:360,height:224,pivotX:220,pivotY:198,referenceHeight:175},files:[
         '01_prepare/fire_dodge_01_ready.png','01_prepare/fire_dodge_02_bend_knees.png','01_prepare/fire_dodge_03_crouch_launch.png',
         '02_high_speed/fire_dodge_04_push_off.png','02_high_speed/fire_dodge_05_dash_ignite.png','02_high_speed/fire_dodge_06_dash_flame_trail.png','02_high_speed/fire_dodge_07_dash_flame_arc.png',
         '03_brake/fire_dodge_08_low_slide.png','03_brake/fire_dodge_09_ground_brake.png','03_brake/fire_dodge_10_crouch_stop.png',
