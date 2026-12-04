@@ -1,0 +1,9 @@
+FIRE J+S – LAO NHANH ĐẬP GỐI PHÁ THỦ
+20 frame PNG RGBA, 320 x 256 px; nền trong suốt.
+Tâm gốc (pivot): x=160, y=242 tính từ góc trái trên.
+Ảnh idle gốc 140 x 175 px đặt trong 07_idle_reference; có bản căn pivot chung.
+Tỷ lệ sprite được căn gần đúng theo cơ thể gốc, không kéo giãn ngang/dọc riêng biệt.
+Thứ tự: 01–03 chuẩn bị, 04–06 lao nhanh, 07–10 đập gối, 11–13 hạ chân, 14–17 tiếp đất, 18–20 hồi tư thế.
+Frame 09–10: gợi ý vùng thời gian phá thủ; sát thương/chuyển động thực tế do engine xử lý.
+Tốc độ gợi ý xem animation.json; không lặp. Kết thúc chuyển sang idle gốc.
+Nguồn ảnh là sprite sheet có hiệu ứng sát nhau, nên mép hiệu ứng có thể bị giới hạn tại ranh giới từng frame.
