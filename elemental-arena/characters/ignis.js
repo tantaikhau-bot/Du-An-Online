@@ -28,7 +28,7 @@
     clips:{
       idle:clip(numbered('01_Idle','idle_',13),10,true),
       walk:clip(numbered('02_Walk','walk_',12),12,true),
-      run:clip(numbered('03_Run','run_',12),15,true),
+      run:clip(numbered('Fire_Run_Animation/Run_Loop','run_loop_',8),14,true),
       jump:clip({folder:'04_Jump= space',files:numbered('04_Jump= space','jump_',12).files.slice(1)},14),
       land:clip(numbered('05_Land','land_',8),16),
       dash:clip(numbered('06_Dash','dash_',10),18),
