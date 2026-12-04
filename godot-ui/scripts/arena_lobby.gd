@@ -123,6 +123,7 @@ func build_interface() -> void:
 	play_button.add_theme_font_size_override("font_size", 18)
 	play_button.add_theme_stylebox_override("normal", panel_style(Color("#e87b36"), 14))
 	play_button.add_theme_stylebox_override("hover", panel_style(Color("#ff9857"), 14))
+	play_button.pressed.connect(start_battle)
 	preview_content.add_child(play_button)
 
 	var roster_panel := PanelContainer.new()
@@ -188,3 +189,7 @@ func select_character(index: int) -> void:
 		var card_data := characters[card_index]
 		var border: Color = card_data.accent if card_index == index else card_data.color.darkened(0.25)
 		card.add_theme_stylebox_override("normal", panel_style(Color("#1b3157") if card_index == index else Color("#13233f"), 16, border, 2 if card_index == index else 1))
+
+func start_battle() -> void:
+	GameState.select_character(characters[selected_index])
+	get_tree().change_scene_to_file("res://scenes/Battle.tscn")
